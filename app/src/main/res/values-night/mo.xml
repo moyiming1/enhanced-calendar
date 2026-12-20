@@ -1,0 +1,23 @@
+<resources>
+    <color name="mo_background">#000000</color>
+    <color name="mo_page">#000000</color>
+    <color name="mo_card_surface">#1C1C1E</color>
+    <color name="mo_main">#FAFAFC</color>
+    <color name="mo_hint">#A1A1AA</color>
+    <color name="mo_rule">#37373C</color>
+    <color name="mo_chip">#323236</color>
+    <color name="mo_red">#FF5D60</color>
+    <color name="mo_widget_event_line">#FF9196</color>
+    <color name="mo_green">#30D158</color>
+    <style name="MoPhoneDialog" parent="Theme.AppCompat.Dialog.Alert">
+        <item name="colorAccent">@color/mo_red</item>
+        <item name="android:colorAccent">@color/mo_red</item>
+        <item name="android:windowBackground">@drawable/mo_group</item>
+        <item name="android:textColorPrimary">@color/mo_main</item>
+        <item name="android:textColorSecondary">@color/mo_hint</item>
+    </style>
+    <color name="mo_work">#64B4FF</color>
+    <color name="sync_notice">#254870</color>
+    <color name="sync_ink">#ACD2FF</color>
+    <color name="sync_fill">#162D4B</color>
+</resources>

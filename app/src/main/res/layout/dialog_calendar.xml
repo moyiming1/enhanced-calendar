@@ -1,0 +1,45 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/calendar_dialog_holder" android:orientation="vertical"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:paddingHorizontal="16dp" android:background="@drawable/mo_sheet">
+    <View android:layout_width="36dp" android:layout_height="5dp" android:layout_marginTop="8dp"
+        android:background="@drawable/mo_grip" android:layout_gravity="center_horizontal" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="52dp" android:gravity="center_vertical">
+        <TextView android:id="@+id/mo_cancel" style="@style/MoAction" android:layout_width="wrap_content" android:layout_height="match_parent" android:singleLine="true"
+            android:text="取消" android:gravity="start|center_vertical" />
+        <TextView android:id="@+id/mo_form_title" android:maxLines="1" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="12sp" android:autoSizeMaxTextSize="17sp" android:autoSizeStepGranularity="1sp" android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:textSize="17sp" android:textStyle="bold" android:gravity="center" android:textColor="@color/mo_main" />
+        <TextView android:id="@+id/mo_done" style="@style/MoAction" android:layout_width="wrap_content" android:layout_height="match_parent" android:singleLine="true"
+            android:text="完成" android:textStyle="bold" android:gravity="end|center_vertical" />
+    </LinearLayout>
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:fillViewport="true">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingBottom="28dp">
+            <LinearLayout style="@style/MoGroup">
+                <EditText android:id="@+id/type_title" style="@style/MoField"
+                    android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="日历名称"
+                    android:inputType="textCapSentences" android:maxLength="80" android:singleLine="true" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="50dp" android:gravity="center_vertical" android:paddingHorizontal="16dp">
+                    <TextView style="@style/MoField" android:paddingHorizontal="0dp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="账户" />
+                    <TextView android:id="@+id/mo_owner" android:layout_width="0dp" android:layout_weight="1"
+                        android:layout_height="wrap_content" android:gravity="end" android:textColor="@color/mo_hint" android:textSize="16sp"
+                        android:ellipsize="end" android:maxLines="1" />
+                </LinearLayout>
+            </LinearLayout>
+            <LinearLayout style="@style/MoGroup">
+                <LinearLayout android:id="@+id/color_picker_row" android:layout_width="match_parent" android:layout_height="50dp"
+                    android:paddingHorizontal="16dp" android:gravity="center_vertical">
+                    <TextView android:id="@+id/type_color_label" android:layout_width="0dp" android:layout_weight="1"
+                        android:layout_height="wrap_content" android:textSize="17sp" android:textColor="@color/mo_main" android:text="颜色" />
+                    <ImageView android:id="@+id/type_color" android:layout_width="22dp" android:layout_height="22dp" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp" android:text="›" android:textSize="23sp" android:textColor="@color/mo_hint" />
+                </LinearLayout>
+                <LinearLayout android:id="@+id/mo_palette" android:layout_width="match_parent" android:layout_height="68dp"
+                    android:paddingHorizontal="8dp" android:gravity="center_vertical" />
+            </LinearLayout>
+            <TextView android:id="@+id/mo_storage_note" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:paddingHorizontal="14dp" android:paddingVertical="10dp" android:textSize="13sp" android:textColor="@color/mo_hint"
+                android:text="本机日历只保存在这台设备上。" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

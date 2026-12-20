@@ -1,0 +1,6 @@
+<resources>
+    <dimen name="quick_filter_height">34dp</dimen>
+    <dimen name="quick_filter_active_line_size">3dp</dimen>
+    <dimen name="mo_footer_height">42dp</dimen>
+    <dimen name="mo_head_height">44dp</dimen>
+</resources>

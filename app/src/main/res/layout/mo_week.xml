@@ -1,0 +1,23 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+    <TextView android:id="@+id/mo_cell0" android:layout_width="0dp" android:layout_weight="1"
+        android:layout_height="match_parent" android:gravity="center" android:includeFontPadding="false" android:drawablePadding="-2dp" android:textSize="12sp"
+        android:textColor="@color/mo_main" android:maxLines="1" />
+    <TextView android:id="@+id/mo_cell1" android:layout_width="0dp" android:layout_weight="1"
+        android:layout_height="match_parent" android:gravity="center" android:includeFontPadding="false" android:drawablePadding="-2dp" android:textSize="12sp"
+        android:textColor="@color/mo_main" android:maxLines="1" />
+    <TextView android:id="@+id/mo_cell2" android:layout_width="0dp" android:layout_weight="1"
+        android:layout_height="match_parent" android:gravity="center" android:includeFontPadding="false" android:drawablePadding="-2dp" android:textSize="12sp"
+        android:textColor="@color/mo_main" android:maxLines="1" />
+    <TextView android:id="@+id/mo_cell3" android:layout_width="0dp" android:layout_weight="1"
+        android:layout_height="match_parent" android:gravity="center" android:includeFontPadding="false" android:drawablePadding="-2dp" android:textSize="12sp"
+        android:textColor="@color/mo_main" android:maxLines="1" />
+    <TextView android:id="@+id/mo_cell4" android:layout_width="0dp" android:layout_weight="1"
+        android:layout_height="match_parent" android:gravity="center" android:includeFontPadding="false" android:drawablePadding="-2dp" android:textSize="12sp"
+        android:textColor="@color/mo_main" android:maxLines="1" />
+    <TextView android:id="@+id/mo_cell5" android:layout_width="0dp" android:layout_weight="1"
+        android:layout_height="match_parent" android:gravity="center" android:includeFontPadding="false" android:drawablePadding="-2dp" android:textSize="12sp"
+        android:textColor="@color/mo_main" android:maxLines="1" />
+    <TextView android:id="@+id/mo_cell6" android:layout_width="0dp" android:layout_weight="1"
+        android:layout_height="match_parent" android:gravity="center" android:includeFontPadding="false" android:drawablePadding="-2dp" android:textSize="12sp"
+        android:textColor="@color/mo_main" android:maxLines="1" />
+</LinearLayout>

@@ -1,0 +1,29 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="@dimen/mo_head_height"
+    android:paddingHorizontal="9dp" android:gravity="center_vertical"
+    android:background="@color/mo_background">
+    <TextView android:id="@+id/mo_year" style="@style/MoAction"
+        android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
+        android:maxLines="1" android:ellipsize="end" android:drawableStart="@drawable/mo_back" android:gravity="start|center_vertical" android:text="日历" />
+    <FrameLayout android:id="@+id/sync_all" android:layout_width="wrap_content"
+        android:layout_height="match_parent" android:paddingHorizontal="4dp"
+        android:clickable="true" android:focusable="true" android:contentDescription="立即同步所有日历">
+        <LinearLayout android:id="@+id/sync_capsule" android:orientation="horizontal"
+            android:layout_gravity="center" android:gravity="center" android:layout_width="wrap_content"
+            android:layout_height="34dp" android:paddingHorizontal="12dp" android:background="@drawable/sync_capsule"
+            android:importantForAccessibility="noHideDescendants">
+            <ImageView android:id="@+id/sync_symbol" android:layout_width="19dp" android:layout_height="19dp"
+                android:src="@drawable/sync_arrows" />
+            <TextView android:id="@+id/sync_label" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginStart="5dp" android:text="同步" android:textSize="14sp"
+                android:fontFamily="sans-serif-medium" android:textStyle="bold"
+                android:textColor="@color/sync_ink" android:maxLines="1" android:includeFontPadding="false" />
+        </LinearLayout>
+    </FrameLayout>
+    <ImageButton android:id="@+id/mo_view" style="@style/MoIcon"
+        android:src="@drawable/mo_views" android:contentDescription="@string/change_view" />
+    <ImageButton android:id="@+id/mo_search" style="@style/MoIcon"
+        android:src="@drawable/mo_search" android:contentDescription="@string/search" />
+    <ImageButton android:id="@+id/mo_new" style="@style/MoIcon"
+        android:src="@drawable/mo_plus" android:contentDescription="@string/new_event" />
+</LinearLayout>

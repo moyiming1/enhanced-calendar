@@ -1,0 +1,40 @@
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/month_day_calendar_holder"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@color/mo_background">
+    <TextView android:id="@+id/mo_month_title"
+        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginStart="18dp" android:paddingBottom="1dp"
+        android:fontFamily="sans-serif" android:textStyle="bold" android:textSize="18sp"
+        android:textColor="@color/mo_main"
+        app:layout_constraintTop_toTopOf="parent" app:layout_constraintStart_toStartOf="parent" />
+    <org.fossify.calendar.views.MonthViewWrapper
+        android:id="@+id/month_day_view_wrapper" android:layout_width="0dp" android:layout_height="0dp"
+        android:layout_marginHorizontal="9dp"
+        app:layout_constraintWidth_percent="0.46" app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent" app:layout_constraintTop_toBottomOf="@+id/mo_month_title" />
+    <View android:id="@+id/month_day_view_divider" android:layout_width="match_parent"
+        android:layout_height="0.5dp" android:background="@color/mo_rule"
+        app:layout_constraintTop_toBottomOf="@+id/month_day_view_wrapper" />
+    <RelativeLayout android:id="@+id/month_day_list_holder"
+        android:layout_width="0dp" android:layout_height="0dp"
+        app:layout_constraintStart_toEndOf="@id/month_day_view_wrapper" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintTop_toTopOf="parent" app:layout_constraintBottom_toBottomOf="parent">
+        <TextView android:id="@+id/month_day_selected_day_label"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginStart="19dp" android:paddingTop="6dp" android:textStyle="bold"
+            android:textSize="17sp" android:textColor="@color/mo_main" />
+        <TextView android:id="@+id/month_day_lunar" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_below="@id/month_day_selected_day_label"
+            android:layout_marginHorizontal="19dp" android:paddingTop="2dp" android:paddingBottom="7dp"
+            android:textSize="13sp" android:textColor="@color/mo_hint" />
+        <TextView android:id="@+id/month_day_no_events_placeholder" android:layout_width="match_parent"
+            android:layout_height="match_parent" android:layout_below="@id/month_day_lunar"
+            android:gravity="center" android:text="暂无日程" android:paddingBottom="30dp"
+            android:textColor="@color/mo_hint" android:textSize="16sp" android:visibility="gone" />
+        <org.fossify.commons.views.MyRecyclerView android:id="@+id/month_day_events_list"
+            android:layout_width="match_parent" android:layout_height="match_parent"
+            android:layout_below="@id/month_day_lunar" android:clipToPadding="false"
+            app:layoutManager="org.fossify.commons.views.MyLinearLayoutManager" />
+    </RelativeLayout>
+</androidx.constraintlayout.widget.ConstraintLayout>

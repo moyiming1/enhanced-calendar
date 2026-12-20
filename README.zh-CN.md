@@ -1,0 +1,44 @@
+# enhanced calendar · 日程日历
+
+[English](README.md) · **简体中文**
+
+一款安卓日历，桌面组件左侧显示整月日期，右侧列出所选日期的日程。支持直接同步多个CalDAV账户，也可以只在本机使用。安装后在手机上查找「日程日历」即可打开。
+
+<p align="center">
+  <img src="docs/images/widget-light.png" width="48%" alt="浅色桌面组件，左侧为月历，右侧为当天两场会议">
+  <img src="docs/images/widget-dark.png" width="48%" alt="深色模式下的月历与日程">
+</p>
+
+桌面组件提供**4×2**和**4×3**两种尺寸。日期下方的短横线表示当天有日程，点按日期即可查看。外观可选浅色、深色或跟随系统。
+
+## 设置同步
+
+1. 打开「更多→设置→添加CalDAV账户」，填写服务器的HTTPS日历地址、用户名和密码。
+2. 勾选需要双向同步的日历，或开启「同步全部日历」，以后新增的可写日历也会自动加入。要添加其他账户，请在设置中打开「管理账户与立即同步」。
+3. 选择新建日程的默认日历。同步频率可设为每15分钟至每天一次，也可选「仅手动」。点首页的「同步」即可立即同步所有已启用的日历。
+
+无需额外安装同步工具。在支持的ColorOS手机上，可以开启「小布写入默认日历」，把小布在系统日历中新建的日程转存到默认日历。如果选择「全部新增」，其他应用写入同一来源日历的新日程也会转存。
+
+## 周视图
+
+双指上下捏合可在一屏看到更多时间段，向外拉伸可放大查看。左右换周会保留当前比例，重新进入周视图时恢复默认间距。
+
+| 双指捏合 | 默认间距 | 上下拉伸 |
+| :---: | :---: | :---: |
+| ![压缩后的周视图](docs/images/week-compressed.png) | ![默认周视图](docs/images/week-default.png) | ![拉伸后的周视图](docs/images/week-expanded.png) |
+
+截图使用示例日程。设置中可开关农历显示，也可手动更新中国法定节假日和调休补班安排。
+
+## 编译
+
+已使用JDK 21和Android SDK Platform 36验证构建。支持Android 8.0及以上版本。
+
+```sh
+./gradlew :app:assembleFossDebug
+```
+
+调试版APK生成在`app/build/outputs/apk/foss/debug/`目录。
+
+## 许可与来源
+
+采用[GNU GPL v3](LICENSE)许可。项目基于[Fossify Calendar的4d72a8b版本](https://github.com/FossifyOrg/Calendar/tree/4d72a8bffcc8c4e7a82de1e285dfaa03cfa395c7)，节假日更新数据来自[holiday-cn](https://github.com/NateScarlet/holiday-cn)。

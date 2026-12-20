@@ -1,0 +1,44 @@
+# enhanced calendar
+
+**English** · [简体中文](README.zh-CN.md)
+
+An Android calendar that puts the month and the selected day's agenda side by side on your home screen. Use it offline or sync directly with multiple CalDAV accounts. The app appears as **日程日历** in the launcher.
+
+<p align="center">
+  <img src="docs/images/widget-light.png" width="48%" alt="Light widget with a December calendar and two meetings">
+  <img src="docs/images/widget-dark.png" width="48%" alt="The same calendar and agenda in dark mode">
+</p>
+
+Add the **4×2** or **4×3** widget and tap a date to see its events. A short line under a date means it has events. The app supports light, dark and system themes.
+
+## Sync your calendars
+
+1. Open **More → Settings → Add CalDAV account** (更多 → 设置 → 添加CalDAV账户). Enter your server's HTTPS CalDAV endpoint and credentials.
+2. Choose which calendars to sync in both directions. **Sync all** includes new writable calendars automatically. To add another account, open **管理账户与立即同步** in Settings.
+3. Choose a default calendar for new events. Set a sync interval from 15 minutes to one day, or choose manual sync. Tap **同步** on the main screen to sync all enabled calendars immediately.
+
+No separate sync app is required. On compatible ColorOS devices, you can let the app copy new Xiaobu events from the system calendar to your default calendar. If you select **全部新增**, this includes events created by other apps in the same source calendar.
+
+## Week view
+
+Pinch vertically to see more hours, or spread two fingers to zoom in. The scale stays the same when you swipe between weeks and resets when you reopen the view.
+
+| Pinch in | Default | Spread out |
+| :---: | :---: | :---: |
+| ![Compressed week](docs/images/week-compressed.png) | ![Default week](docs/images/week-default.png) | ![Expanded week](docs/images/week-expanded.png) |
+
+The screenshots use sample events and the Chinese interface. Lunar dates are optional. You can refresh Chinese public holidays and adjusted workdays in Settings.
+
+## Build
+
+Tested with JDK 21 and Android SDK Platform 36. Requires Android 8.0 or later.
+
+```sh
+./gradlew :app:assembleFossDebug
+```
+
+Find the debug APK in `app/build/outputs/apk/foss/debug/`.
+
+## License
+
+[GNU GPL v3](LICENSE). This fork is based on [Fossify Calendar at 4d72a8b](https://github.com/FossifyOrg/Calendar/tree/4d72a8bffcc8c4e7a82de1e285dfaa03cfa395c7). Holiday updates use [holiday-cn](https://github.com/NateScarlet/holiday-cn).

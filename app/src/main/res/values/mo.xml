@@ -1,0 +1,59 @@
+<resources>
+    <dimen name="mo_footer_height">52dp</dimen>
+    <dimen name="mo_head_height">50dp</dimen>
+    <color name="mo_background">#FFFFFF</color>
+    <color name="mo_page">#F2F2F7</color>
+    <color name="mo_card_surface">#FFFFFF</color>
+    <color name="mo_main">#121214</color>
+    <color name="mo_hint">#707076</color>
+    <color name="mo_rule">#D6D6DB</color>
+    <color name="mo_chip">#EFEFF1</color>
+    <color name="mo_red">#E92A34</color>
+    <color name="mo_widget_event_line">#F1767D</color>
+    <color name="mo_green">#32B85C</color>
+    <style name="MoAction">
+        <item name="android:textColor">@color/mo_red</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:minWidth">48dp</item>
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+    </style>
+    <style name="MoIcon">
+        <item name="android:layout_width">46dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:padding">10dp</item>
+        <item name="android:tint">@color/mo_red</item>
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+    </style>
+    <style name="MoField">
+        <item name="android:minHeight">50dp</item>
+        <item name="android:textColor">@color/mo_main</item>
+        <item name="android:textColorHint">@color/mo_hint</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:paddingHorizontal">16dp</item>
+        <item name="android:paddingVertical">10dp</item>
+        <item name="android:background">@null</item>
+    </style>
+    <style name="MoGroup">
+        <item name="android:orientation">vertical</item>
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">20dp</item>
+        <item name="android:background">@drawable/mo_group</item>
+        <item name="android:showDividers">middle</item>
+        <item name="android:divider">@drawable/mo_line</item>
+        <item name="android:dividerPadding">14dp</item>
+    </style>
+    <style name="MoPhoneDialog" parent="Theme.AppCompat.Light.Dialog.Alert">
+        <item name="colorAccent">@color/mo_red</item>
+        <item name="android:colorAccent">@color/mo_red</item>
+        <item name="android:windowBackground">@drawable/mo_group</item>
+        <item name="android:textColorPrimary">@color/mo_main</item>
+        <item name="android:textColorSecondary">@color/mo_hint</item>
+    </style>
+    <color name="mo_work">#126AC2</color>
+    <color name="sync_notice">#173559</color>
+    <color name="sync_ink">#174B88</color>
+    <color name="sync_fill">#E6F0FF</color>
+</resources>

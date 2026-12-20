@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/task_coordinator"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <org.fossify.commons.views.MyAppBarLayout
+        android:id="@+id/task_appbar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/task_toolbar"
+            android:layout_width="match_parent"
+            android:layout_height="?attr/actionBarSize"
+            android:background="@color/color_primary"
+            app:menu="@menu/menu_task">
+            <TextView
+                android:id="@+id/mo_editor_heading"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:accessibilityHeading="true"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/mo_main"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+        </com.google.android.material.appbar.MaterialToolbar>
+
+    </org.fossify.commons.views.MyAppBarLayout>
+
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/task_nested_scrollview"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/mo_page" android:fillViewport="true"
+        android:scrollbars="none"
+        app:layout_behavior="@string/appbar_scrolling_view_behavior">
+
+        <LinearLayout android:id="@+id/task_holder" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:paddingHorizontal="16dp" android:paddingBottom="32dp">
+            <LinearLayout style="@style/MoGroup">
+                <EditText android:id="@+id/task_title" style="@style/MoField" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:hint="标题" android:maxLength="180" android:inputType="textCapSentences" />
+            </LinearLayout>
+            <LinearLayout style="@style/MoGroup">
+                <FrameLayout android:id="@+id/task_all_day_holder" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:paddingHorizontal="16dp" android:background="?attr/selectableItemBackground">
+                    <androidx.appcompat.widget.SwitchCompat android:id="@+id/task_all_day" android:layout_width="match_parent"
+                        android:layout_height="50dp" android:clickable="false" android:focusable="false"
+                        android:text="@string/all_day" android:textColor="@color/mo_main" android:textSize="17sp" />
+                </FrameLayout>
+                <org.fossify.calendar.mo.DateTimeRow
+                    android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="50dp"
+                    android:paddingHorizontal="16dp" android:paddingVertical="6dp">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:textSize="17sp" android:textColor="@color/mo_main" android:text="日期" android:paddingEnd="10dp" />
+                    <TextView android:id="@+id/task_date" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:textColor="@color/mo_main" android:textSize="16sp" android:paddingHorizontal="10dp" android:paddingVertical="7dp"
+                        android:background="@drawable/mo_pill" />
+                    <TextView android:id="@+id/task_time" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:textColor="@color/mo_main" android:textSize="16sp" android:paddingHorizontal="10dp" android:paddingVertical="7dp"
+                        android:background="@drawable/mo_pill" />
+                </org.fossify.calendar.mo.DateTimeRow>
+            </LinearLayout>
+            <LinearLayout style="@style/MoGroup">
+                <LinearLayout android:id="@+id/task_repeat_row" android:background="?attr/selectableItemBackground"
+                    android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="50dp"
+                    android:paddingHorizontal="16dp" android:gravity="center_vertical">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:textSize="17sp" android:textColor="@color/mo_main" android:text="重复" android:paddingEnd="10dp" />
+                    <TextView android:id="@+id/task_repetition" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                        android:gravity="end|center_vertical" android:minHeight="48dp" android:textSize="16sp" android:textColor="@color/mo_hint"
+                        android:text=""  />
+                </LinearLayout>
+                <LinearLayout android:id="@+id/task_repetition_rule_holder" android:background="?attr/selectableItemBackground" android:visibility="gone"
+                    android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="50dp"
+                    android:paddingHorizontal="16dp" android:gravity="center_vertical">
+                    <TextView android:id="@+id/task_repetition_rule_label" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:textSize="17sp" android:textColor="@color/mo_main" android:text="重复日期" android:paddingEnd="10dp" />
+                    <TextView android:id="@+id/task_repetition_rule" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                        android:gravity="end|center_vertical" android:minHeight="48dp" android:textSize="16sp" android:textColor="@color/mo_hint"
+                        android:text=""  />
+                </LinearLayout>
+                <LinearLayout android:id="@+id/task_repetition_limit_holder" android:background="?attr/selectableItemBackground" android:visibility="gone"
+                    android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="50dp"
+                    android:paddingHorizontal="16dp" android:gravity="center_vertical">
+                    <TextView android:id="@+id/task_repetition_limit_label" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:textSize="17sp" android:textColor="@color/mo_main" android:text="结束重复" android:paddingEnd="10dp" />
+                    <TextView android:id="@+id/task_repetition_limit" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                        android:gravity="end|center_vertical" android:minHeight="48dp" android:textSize="16sp" android:textColor="@color/mo_hint"
+                        android:text=""  />
+                </LinearLayout>
+            </LinearLayout>
+            <LinearLayout style="@style/MoGroup">
+                <LinearLayout android:id="@+id/calendar_holder" android:background="?attr/selectableItemBackground"
+                    android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="50dp"
+                    android:paddingHorizontal="16dp" android:gravity="center_vertical">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:textSize="17sp" android:textColor="@color/mo_main" android:text="日历" android:paddingEnd="10dp" />
+                    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                        android:paddingVertical="9dp" android:gravity="end" android:orientation="vertical">
+                        <TextView android:id="@+id/calendar_title" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:textSize="16sp" android:ellipsize="end" android:maxLines="1" android:textColor="@color/mo_main" />
+                        <TextView android:id="@+id/calendar_subtitle" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:textSize="12sp" android:textColor="@color/mo_hint" android:maxLines="1" android:ellipsize="end" />
+                    </LinearLayout>
+                </LinearLayout>
+                <LinearLayout android:id="@+id/task_color_holder" android:background="?attr/selectableItemBackground"
+                    android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="50dp"
+                    android:paddingHorizontal="16dp" android:gravity="center_vertical">
+                    <TextView android:id="@+id/task_color_text" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:textSize="17sp" android:textColor="@color/mo_main" android:text="颜色" android:paddingEnd="10dp" />
+                    <Space android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+                    <ImageView android:id="@+id/task_color" android:layout_width="22dp" android:layout_height="22dp" />
+                </LinearLayout>
+            </LinearLayout>
+            <LinearLayout style="@style/MoGroup">
+                <LinearLayout android:id="@+id/task_reminder_1_row" android:background="?attr/selectableItemBackground"
+                    android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="50dp"
+                    android:paddingHorizontal="16dp" android:gravity="center_vertical">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:textSize="17sp" android:textColor="@color/mo_main" android:text="提醒" android:paddingEnd="10dp" />
+                    <TextView android:id="@+id/task_reminder_1" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                        android:gravity="end|center_vertical" android:minHeight="48dp" android:textSize="16sp" android:textColor="@color/mo_hint"
+                        android:text="添加提醒"  />
+                </LinearLayout>
+                <LinearLayout android:id="@+id/task_reminder_2_row" android:background="?attr/selectableItemBackground" android:visibility="gone"
+                    android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="50dp"
+                    android:paddingHorizontal="16dp" android:gravity="center_vertical">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:textSize="17sp" android:textColor="@color/mo_main" android:text="提醒2" android:paddingEnd="10dp" />
+                    <TextView android:id="@+id/task_reminder_2" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                        android:gravity="end|center_vertical" android:minHeight="48dp" android:textSize="16sp" android:textColor="@color/mo_hint"
+                        android:text="添加提醒"  />
+                </LinearLayout>
+                <LinearLayout android:id="@+id/task_reminder_3_row" android:background="?attr/selectableItemBackground" android:visibility="gone"
+                    android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="50dp"
+                    android:paddingHorizontal="16dp" android:gravity="center_vertical">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:textSize="17sp" android:textColor="@color/mo_main" android:text="提醒3" android:paddingEnd="10dp" />
+                    <TextView android:id="@+id/task_reminder_3" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                        android:gravity="end|center_vertical" android:minHeight="48dp" android:textSize="16sp" android:textColor="@color/mo_hint"
+                        android:text="添加提醒"  />
+                </LinearLayout>
+            </LinearLayout>
+            <LinearLayout style="@style/MoGroup">
+                <EditText android:id="@+id/task_description" style="@style/MoField" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:hint="备注" android:minHeight="96dp" android:gravity="top"
+                    android:linksClickable="true" android:autoLink="all" android:inputType="textCapSentences|textMultiLine" />
+            </LinearLayout>
+            <TextView android:id="@+id/toggle_mark_complete" style="@style/ColoredButtonStyle" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginTop="20dp" android:text="@string/mark_completed" android:visibility="gone" />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</androidx.coordinatorlayout.widget.CoordinatorLayout>
