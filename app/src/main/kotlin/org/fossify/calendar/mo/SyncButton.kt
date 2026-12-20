@@ -146,7 +146,7 @@ internal class SyncButton(
         } ?: return Outcome("同步", "同步仍在后台进行，可在设置中查看进度")
         if (info.state == WorkInfo.State.ENQUEUED) return if (!connected())
             Outcome("待联网", "已排队，联网后自动同步")
-        else Outcome("待重试", "部分日历暂时无法同步，稍后自动重试")
+        else Outcome("待重试", "等待系统调度，连接失败后按同步间隔重试")
         val message = info.outputData.getString("summary") ?: "同步已停止，请检查日历账户"
         if (!info.outputData.getBoolean("ok", false)) return Outcome("未完成", message)
         if (phoneFailed) return Outcome("未完成", "云日历已同步，请检查系统日历权限")

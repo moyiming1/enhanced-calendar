@@ -93,12 +93,16 @@ class VoiceLiveTest {
             VoiceUpload.enable(ctx, phone, false)
             assertFalse(ctx.config.caldavSync)
             insert("不上传", false)
+            val saveAt = SystemClock.elapsedRealtime()
             val uri = insert("组会")
             // Wait for the actual provider observer and WorkManager. No manual refresh.
             waitFor("automatic phone upload") { rows().size == 1 && prefs.getLong("last",0L) > 0 }
             synchronized(SyncWorker.lock) {}
             assertEquals("$token 组会", rows().single().title)
             val first = ours().keys.single()
+            val sentAfter = SystemClock.elapsedRealtime() - saveAt
+            File(ctx.filesDir, "voice-upload.txt").writeText("remoteConfirmedMs=$sentAfter")
+            assertTrue("voice event uploaded without opening app", sentAfter < 30_000)
             repeat(2) { refresh() }
             assertEquals(setOf(first), ours().keys)
             var displayed = -1

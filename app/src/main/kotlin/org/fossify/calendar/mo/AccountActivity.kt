@@ -289,6 +289,7 @@ class AccountActivity : AppCompatActivity(), SharedPreferences.OnSharedPreferenc
         for (book in books) batches[book] = button("") { review(book) }
         showStatus()
         showFrequency()
+        button("同步诊断　›") { diagnostics() }
         label("两端同时修改时保留服务器版本，手机改动另存到“同步冲突（本机）”。", 13)
         button("添加月历与日程到桌面") { pinAgenda() }
         (panel.parent as? ScrollView)?.scrollTo(0, 0)
@@ -511,6 +512,43 @@ class AccountActivity : AppCompatActivity(), SharedPreferences.OnSharedPreferenc
             .setSingleChoiceItems(names.toTypedArray(), index) { _, i -> index = i }
             .setPositiveButton("确定") { _, _ -> save(index) }
             .setNegativeButton("取消", null).showPhoneDialog("新建日程的默认日历")
+    }
+
+    private fun diagnostics() {
+        val app = applicationContext
+        thread {
+            val settings = app.account
+            val interval = SyncFrequency.minutes(app)
+            val job = runCatching { SyncPlan.current(app) }.getOrNull()
+            val now = System.currentTimeMillis()
+            val next = job?.nextScheduleTimeMillis ?: 0L
+            val retry = SyncPlan.nextFailure(app, now)
+            val format = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.MEDIUM)
+            fun time(value: Long) = if (value <= 0 || value == Long.MAX_VALUE) "暂无记录" else format.format(Date(value))
+            val upcoming = when {
+                interval == 0 -> "仅手动"
+                job?.state == androidx.work.WorkInfo.State.RUNNING -> "正在执行"
+                SyncPlan.invalid(job, interval, now) || SyncPlan.excessiveLatency(app, job, interval) -> "排期异常，正在重新检查"
+                next <= now -> "已到时间，等待联网或系统调度"
+                else -> time(next)
+            }
+            SyncPlan.verify(app)
+            val body = buildString {
+                appendLine("同步频率　" + SyncFrequency.label(app))
+                appendLine("下次定时检查　" + upcoming)
+                if (retry != null) appendLine("失败后最早重试　" + time(retry))
+                appendLine("上次尝试　" + time(settings.getLong("last", 0)))
+                appendLine("上次成功　" + time(settings.getLong("lastSuccess", 0)))
+                appendLine("上次耗时　" + settings.getLong("durationMs", 0) + " ms")
+                appendLine("累计执行　" + settings.getLong("attemptCount", 0) + "次")
+                if (settings.contains("scheduleRepair")) appendLine("排期修复　" + time(settings.getLong("scheduleRepair", 0)))
+                append("\n时间为系统允许的最早执行时间，断网或省电可能推迟同步。")
+            }
+            runOnUiThread {
+                if (!isDestroyed && !isFinishing) AlertDialog.Builder(this)
+                    .setMessage(body).setPositiveButton("好", null).showPhoneDialog("同步诊断")
+            }
+        }
     }
 
     private fun showFrequency() {

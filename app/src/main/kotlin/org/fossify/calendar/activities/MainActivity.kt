@@ -188,8 +188,9 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
     override fun onResume() {
         account.registerOnSharedPreferenceChangeListener(syncListener)
         super.onResume()
-        org.fossify.calendar.mo.SyncWorker.request(this)
-        if (org.fossify.calendar.mo.VoiceUpload.source(this) >= 0) org.fossify.calendar.jobs.PhoneChanges.signal(this)
+        org.fossify.calendar.mo.SyncPlan.verify(this)
+        org.fossify.calendar.mo.SyncWorker.request(this, foreground = true)
+        if (org.fossify.calendar.mo.VoiceUpload.source(this) >= 0) org.fossify.calendar.jobs.PhoneChanges.signal(this, quick = true)
         val display = org.fossify.calendar.mo.ChineseDates.displayState(this)
         if (monthDisplay != null && monthDisplay != display) updateViewPager(getDateCodeToDisplay(config.storedView))
         monthDisplay = display

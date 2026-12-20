@@ -13,6 +13,7 @@ class RescheduleEventsReceiver : BroadcastReceiver() {
     @SuppressLint("UnsafeProtectedBroadcastReceiver")
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action ?: return
+        org.fossify.calendar.mo.SyncPlan.verify(context, resetClock = action == Intent.ACTION_TIME_CHANGED)
         AppStartupWorker.start(
             context = context,
             replaceExistingWork = action == Intent.ACTION_TIME_CHANGED

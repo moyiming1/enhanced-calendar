@@ -39,15 +39,22 @@ class CalDAVUpdateListener : JobService() {
                 scheduler.cancel(CONTENT_JOB)
                 return
             }
-            if (!replace && scheduler.getPendingJob(CONTENT_JOB) != null) return
+            val existing = scheduler.getPendingJob(CONTENT_JOB)
+            val assistant = VoiceUpload.source(context) >= 0
+            if (!replace && existing != null && (android.os.Build.VERSION.SDK_INT < 33 ||
+                    existing.priority == (if (assistant) JobInfo.PRIORITY_HIGH else JobInfo.PRIORITY_DEFAULT))) return
             // Providers may notify the authority root, /events, /reminders or individual rows.
             val uri = JobInfo.TriggerContentUri(CalendarContract.CONTENT_URI,
                 JobInfo.TriggerContentUri.FLAG_NOTIFY_FOR_DESCENDANTS)
-            scheduler.schedule(JobInfo.Builder(CONTENT_JOB, component)
+            val job = JobInfo.Builder(CONTENT_JOB, component)
                 .addTriggerContentUri(uri)
                 .setTriggerContentUpdateDelay(400)
                 .setTriggerContentMaxDelay(1500)
-                .build())
+            // New assistant events affect the visible agenda and reminders.
+            // Ordinary system-calendar mirroring keeps the default priority.
+            if (android.os.Build.VERSION.SDK_INT >= 33 && assistant)
+                job.setPriority(JobInfo.PRIORITY_HIGH)
+            scheduler.schedule(job.build())
         }
     }
 
@@ -56,8 +63,14 @@ class CalDAVUpdateListener : JobService() {
         ensureScheduled(this, replace = true)
         if (PhoneChanges.enabled(this)) {
             PhoneChanges.signal(this)
-            WorkManager.getInstance(this).enqueueUniqueWork("mo.phone.events",
-                ExistingWorkPolicy.APPEND_OR_REPLACE, OneTimeWorkRequestBuilder<PhoneRefreshWorker>().build())
+            // The live observer often completes before this same provider
+            // notification reaches JobScheduler. Do not spend another job
+            // slot on a worker that would immediately exit. The direct
+            // signal above remains armed even for closely spaced edits.
+            if (!PhoneChanges.recentlyScanned()) {
+                WorkManager.getInstance(this).enqueueUniqueWork("mo.phone.events",
+                    ExistingWorkPolicy.APPEND_OR_REPLACE, OneTimeWorkRequestBuilder<PhoneRefreshWorker>().build())
+            }
         }
         return false
     }
@@ -82,7 +95,12 @@ internal object PhoneChanges {
     private val executor = Executors.newSingleThreadScheduledExecutor()
     private var observer: ContentObserver? = null
     private var scheduled: ScheduledFuture<*>? = null
-    private var lastRefresh = 0L
+    @Volatile private var lastRefresh = 0L
+    fun recentlyScanned(): Boolean {
+        val last = lastRefresh
+        return last > 0 && android.os.SystemClock.elapsedRealtime() - last in 0..350L
+    }
+    private var fullScanPending = false
 
     fun enabled(ctx: Context) = (VoiceUpload.source(ctx) >= 0 || ctx.config.caldavSync) && PhoneCalendars.allowed(ctx)
 
@@ -106,19 +124,24 @@ internal object PhoneChanges {
     }
 
     @Synchronized
-    fun signal(context: Context) {
+    fun signal(context: Context, quick: Boolean = false) {
         val app = context.applicationContext
+        if (!quick) fullScanPending = true
         scheduled?.cancel(false)
         scheduled = executor.schedule({
-            try { refresh(app, true) } catch (_: Exception) { /* JobScheduler retries provider reads. */ }
+            val incremental = synchronized(this) {
+                val onlyNew = !fullScanPending
+                fullScanPending = false
+                onlyNew
+            }
+            try { refresh(app, true, incremental) } catch (_: Exception) { /* JobScheduler retries provider reads. */ }
         }, 240, TimeUnit.MILLISECONDS)
     }
 
-    fun refresh(ctx: Context, immediate: Boolean = false) = synchronized(PhoneCalendars) {
-        val now = android.os.SystemClock.elapsedRealtime()
-        if (!enabled(ctx) || (!immediate && now - lastRefresh in 0..350L)) return@synchronized
-        VoiceUpload.scan(ctx)
+    fun refresh(ctx: Context, immediate: Boolean = false, quick: Boolean = false) = synchronized(PhoneCalendars) {
+        if (!enabled(ctx) || (!immediate && recentlyScanned())) return@synchronized
+        VoiceUpload.scan(ctx, quick = quick)
         if (ctx.config.caldavSync) ctx.calDAVHelper.refreshCalendars(false, false, notifyCloud = false) {}
-        lastRefresh = now
+        lastRefresh = android.os.SystemClock.elapsedRealtime()
     }
 }

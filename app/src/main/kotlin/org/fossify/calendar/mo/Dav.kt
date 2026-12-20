@@ -49,7 +49,7 @@ internal fun Element.tags(name: String): List<Element> {
     return List(nodes.length) { nodes.item(it) as Element }
 }
 
-internal fun multistatus(xml: String): List<Element> {
+internal fun davRoot(xml: String): Element {
     require(!xml.contains("<!DOCTYPE", true) && !xml.contains("<!ENTITY", true))
     val factory = DocumentBuilderFactory.newInstance().apply {
         isNamespaceAware = true
@@ -59,8 +59,10 @@ internal fun multistatus(xml: String): List<Element> {
         setEntityResolver { _, _ -> throw IOException("External entity") }
     }.parse(InputSource(StringReader(xml))).documentElement
     require(root.localName == "multistatus" && root.namespaceURI == "DAV:")
-    return root.tags("response")
+    return root
 }
+
+internal fun multistatus(xml: String) = davRoot(xml).tags("response")
 
 interface Remote {
     fun list(): Map<String, Resource>
@@ -69,9 +71,11 @@ interface Remote {
     fun delete(url: String, etag: String)
 }
 
+private val sharedHttp by lazy { OkHttpClient() }
+
 internal class Dav(
-    private val user: String, private val password: String, private val collection: String = "",
-    transport: OkHttpClient.Builder = OkHttpClient.Builder(),
+    private val user: String, private val password: String, internal val collection: String = "",
+    transport: OkHttpClient.Builder = sharedHttp.newBuilder(),
     server: String
 ) : Remote {
     private val endpoint = serverUrl(server).toHttpUrl()
@@ -80,7 +84,7 @@ internal class Dav(
         else digestHeader(request, challenge, user, password, count)
     @Volatile private var cached: Challenge? = null
     private val counter = java.util.concurrent.atomic.AtomicInteger()
-    private val client = transport.followRedirects(false).followSslRedirects(false)
+    private val client = transport.retryOnConnectionFailure(false).followRedirects(false).followSslRedirects(false)
         .callTimeout(60, TimeUnit.SECONDS)
         .addInterceptor { chain ->
             val req = chain.request()
@@ -130,7 +134,7 @@ internal class Dav(
         return writeTag(url, fresh.etag)
     }
 
-    private fun call(url: String, method: String, data: String? = null, depth: Int? = null, etag: String? = null): Resource {
+    internal fun call(url: String, method: String, data: String? = null, depth: Int? = null, etag: String? = null): Resource {
         require(resolve(endpoint.toString(), url) == url)
         val type = if (method == "PUT") "text/calendar" else "application/xml"
         val request = Request.Builder().url(url).method(method, data?.toRequestBody("$type; charset=utf-8".toMediaType())).apply {
@@ -180,7 +184,7 @@ internal class Dav(
         }.distinctBy { it.url }
     }
 
-    private fun member(url: String): String {
+    internal fun member(url: String): String {
         val path = resolve(collection, url)
         require(collection != endpoint.toString() && collection.endsWith('/') && collection.toHttpUrl().encodedPath != "/")
         require(path.startsWith(collection) && path.removePrefix(collection).let {
@@ -207,6 +211,10 @@ internal class Dav(
             if (cached != null && cached.etag == tag) result[href] = Resource(tag, cached.original)
             else need.add(href)
         }
+        return fetchBodies(result, need)
+    }
+
+    internal fun fetchBodies(result: MutableMap<String, Resource>, need: List<String>): Map<String, Resource> {
         for (batch in need.chunked(64)) {
             val refs = batch.joinToString("") {
                 "<d:href>" + it.toHttpUrl().encodedPath.replace("&", "&amp;").replace("<", "&lt;") + "</d:href>"

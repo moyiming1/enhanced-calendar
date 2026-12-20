@@ -62,9 +62,18 @@ class LiveCalendarTest {
             runSync("download") { SyncWorker.enable(ctx) }
             assertEquals(initial.title, rows().single().title)
             val local = Event(null, 1600100000, 1600103600, "$marker 手机", calendarId = cal)
+            val cursor = checkNotNull(db.cursors().read(cal))
+            val lastSync = prefs.getLong("last", 0)
+            repeat(5) { SyncWorker.request(ctx, foreground = true) }
+            SystemClock.sleep(600)
+            assertEquals("foreground cooldown", lastSync, prefs.getLong("last", 0))
+            val saveAt = SystemClock.elapsedRealtime()
             runSync("upload") { ctx.eventsHelper.insertEvent(local, false, false) }
+            val sentAfter = SystemClock.elapsedRealtime() - saveAt
             val uploaded = ourItems().filterKeys { it != serverHref }.values.single()
             assertEquals(local.title, Icalendar.read(uploaded.ics, cal).title)
+            File(ctx.filesDir, "cloud-upload.txt").writeText("autoUploadObservedMs=$sentAfter tokenAvailable=" + cursor.token.isNotBlank())
+            assertTrue("local event uploaded without waiting for interval", sentAfter < 30_000)
             local.location = "会议室A"
             runSync("local edit") { ctx.eventsHelper.updateEvent(local, false, false) }
             assertEquals(local.location, Icalendar.read(ourItems().filterKeys { it != serverHref }.values.single().ics, cal).location)
@@ -82,6 +91,32 @@ class LiveCalendarTest {
             client.delete(serverHref, ourItems().getValue(serverHref).etag)
             runSync("delete on server") { SyncWorker.request(ctx) }
             assertTrue(rows().isEmpty())
+            assertTrue(ourItems().isEmpty())
+
+            // Advance only the fixture's failure time. No system clock changes.
+            val wait = SyncPlan.period(SyncFrequency.minutes(ctx))
+            check(wait > 0)
+            prefs.edit().putLong("failed:$cal", System.currentTimeMillis()).commit()
+            val before = prefs.getLong("attemptCount", 0)
+            val offline = Event(null,1600300000,1600303600,"$marker queued", calendarId=cal)
+            ctx.eventsHelper.insertEvent(offline, false, false)
+            repeat(5) {
+                offline.location = "revision-$it"
+                ctx.eventsHelper.updateEvent(offline, false, false)
+                SyncWorker.request(ctx, foreground = true)
+            }
+            SystemClock.sleep(800)
+            assertEquals(before, prefs.getLong("attemptCount", 0))
+            assertEquals("revision-4", rows().single().location)
+            assertTrue(ourItems().isEmpty())
+            runSync("catch-up after interval") {
+                prefs.edit().putLong("failed:$cal", System.currentTimeMillis() - wait).commit()
+                SyncPlan.arm(ctx)
+            }
+            assertEquals("revision-4", Icalendar.read(ourItems().values.single().ics, cal).location)
+            assertFalse(prefs.contains("edit:$cal"))
+            assertFalse(prefs.contains("failed:$cal"))
+            runSync("clean up test event") { ctx.eventsHelper.deleteEvents(mutableListOf(offline.id!!), false) }
             assertTrue(ourItems().isEmpty())
         } finally {
             synchronized(SyncWorker.lock) {

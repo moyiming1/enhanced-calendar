@@ -17,6 +17,10 @@ Add the **4×2** or **4×3** widget and tap a date to see its events. The app su
 2. Choose which calendars to sync in both directions. **Sync all** includes new writable calendars automatically. To add another account, open **管理账户与立即同步** in Settings.
 3. Choose a default calendar for new events. Set a sync interval from 15 minutes to one day, or choose manual sync. Tap **同步** on the main screen to sync all enabled calendars immediately.
 
+With automatic sync enabled, edits queue for upload immediately. If the server is unreachable, changes stay on the device and the next automatic attempt waits for the selected interval. You can still sync manually. Open **管理账户与立即同步 → 同步诊断** to see recent results and the next scheduled check. Android may defer background work.
+
+On compatible servers, the app uses WebDAV sync tokens to request only changed resources. It falls back to a calendar index if the token expires or the server lacks support.
+
 No separate sync app is required. On compatible ColorOS devices, you can let the app copy new Xiaobu events from the system calendar to your default calendar. If you select **全部新增**, this includes events created by other apps in the same source calendar.
 
 ## Week view

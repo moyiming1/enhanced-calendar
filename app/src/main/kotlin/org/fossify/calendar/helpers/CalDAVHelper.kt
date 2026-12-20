@@ -189,11 +189,27 @@ class CalDAVHelper(val context: Context) {
         val result = mutableListOf<Pair<Long, Event>>()
         for (chunk in rows.chunked(200)) {
             val ids = chunk.joinToString(",")
+            val reminders = runCatching {
+                val columns = arrayOf(Reminders.EVENT_ID, Reminders.MINUTES, Reminders.METHOD)
+                val result = mutableMapOf<Long, MutableList<Reminder>>()
+                checkNotNull(context.contentResolver.query(Reminders.CONTENT_URI, columns,
+                    "${Reminders.EVENT_ID} IN ($ids)", null, null)).use { c ->
+                    while (c.moveToNext()) {
+                        val method = c.getInt(2)
+                        if (method !in listOf(Reminders.METHOD_ALERT, Reminders.METHOD_EMAIL)) continue
+                        val type = if (method == Reminders.METHOD_EMAIL) REMINDER_EMAIL else REMINDER_NOTIFICATION
+                        result.getOrPut(c.getLong(0)) { mutableListOf() }.add(Reminder(c.getInt(1), type))
+                    }
+                }
+                result
+            }.getOrNull() // Some OEM providers only support a single ID.
             val selection = Events.CALENDAR_ID + "=? AND " + Events._ID + " IN ($ids) AND " + Events.DELETED + "=0"
             context.contentResolver.query(Events.CONTENT_URI, eventColumns, selection, arrayOf(calendar.id.toString()), null)?.use { cursor ->
                 while (cursor.moveToNext()) {
                     if (cursor.getLongValue(Events.ORIGINAL_INSTANCE_TIME) != 0L) continue
-                    result.add(cursor.getLongValue(Events._ID) to readEvent(cursor, calendar, target, false))
+                    val id = cursor.getLongValue(Events._ID)
+                    val alarms = reminders?.let { it[id].orEmpty().sortedBy { alarm -> alarm.minutes } }
+                    result.add(id to readEvent(cursor, calendar, target, false, alarms))
                 }
             }
         }
@@ -201,7 +217,7 @@ class CalDAVHelper(val context: Context) {
     }
 
     private fun readEvent(cursor: android.database.Cursor, calendar: CalDAVCalendar,
-                          localCalendarId: Long, includeAttendees: Boolean): Event {
+                          localCalendarId: Long, includeAttendees: Boolean, knownReminders: List<Reminder>? = null): Event {
         val calendarId = calendar.id
         val id = cursor.getLongValue(Events._ID)
         val title = cursor.getStringValue(Events.TITLE) ?: ""
@@ -211,7 +227,7 @@ class CalDAVHelper(val context: Context) {
         val allDay = cursor.getIntValue(Events.ALL_DAY)
         val rrule = cursor.getStringValue(Events.RRULE) ?: ""
         val location = cursor.getStringValue(Events.EVENT_LOCATION) ?: ""
-        val reminders = getCalDAVEventReminders(id)
+        val reminders = knownReminders ?: getCalDAVEventReminders(id)
         val attendees = if (includeAttendees) getCalDAVEventAttendees(id, calendar) else emptyList()
         val accessLevel = cursor.getIntValue(Events.ACCESS_LEVEL)
         val availability = cursor.getIntValue(Events.AVAILABILITY)

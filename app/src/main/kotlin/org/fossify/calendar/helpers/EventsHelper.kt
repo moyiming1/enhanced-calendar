@@ -174,7 +174,7 @@ class EventsHelper(val context: Context) {
 
         event.id = eventsDB.insertOrUpdate(event)
         if (context.isCloudCalendar(event.calendarId)) {
-            org.fossify.calendar.mo.SyncWorker.request(context, changed = true)
+            org.fossify.calendar.mo.SyncWorker.request(context, changed = true, calendarId = event.calendarId)
         }
         ensureCalendarVisibility(event, enableCalendar)
         if (updateWidgets) context.updateWidgets()
@@ -239,7 +239,7 @@ class EventsHelper(val context: Context) {
             eventsDB.insertOrUpdate(event)
         }
         if (context.isCloudCalendar(event.calendarId) || context.isCloudCalendar(previousCalendar)) {
-            org.fossify.calendar.mo.SyncWorker.request(context, changed = true)
+            org.fossify.calendar.mo.SyncWorker.request(context, changed = true, calendarId = event.calendarId.takeIf { it == previousCalendar })
         }
         ensureCalendarVisibility(event, enableCalendar)
         if (updateWidgets) context.updateWidgets()

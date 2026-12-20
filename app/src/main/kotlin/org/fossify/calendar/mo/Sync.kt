@@ -42,7 +42,8 @@ internal data class Stats(var pulled: Int = 0, var pushed: Int = 0, var conflict
 
 internal class Sync(
     private val context: Context, private val db: EventsDatabase, private val id: Long,
-    private val collection: String, private val remote: Remote
+    private val collection: String, private val remote: Remote,
+    private val incremental: Boolean = db === EventsDatabase.getInstance(context)
 ) {
     private val events = db.EventsDao()
     private val bindings = db.bindings()
@@ -69,8 +70,16 @@ internal class Sync(
 
     fun pending(): Int {
         val known = bindings.all(id)
-        return candidates(events.getAllEventsWithCalendarIds(listOf(id)), known).size +
-            known.count { b -> b.etag.isBlank() || runCatching { local(b.eventId)?.hash() != b.fingerprint }.getOrDefault(true) }
+        val rows = events.getAllEventsWithCalendarIds(listOf(id))
+        val roots = rows.associateBy { it.id }
+        val linked = known.mapTo(hashSetOf()) { it.eventId }
+        val children = rows.filter { it.parentId != 0L && it.id !in linked }.groupBy { it.parentId }
+        return candidates(rows, known).size + known.count { b ->
+            b.etag.isBlank() || runCatching {
+                val root = roots[b.eventId] ?: return@runCatching true
+                Series(root, children[b.eventId].orEmpty()).hash() != b.fingerprint
+            }.getOrDefault(true)
+        }
     }
 
     private fun Binding.matches(resource: Resource?): Boolean {
@@ -110,7 +119,10 @@ internal class Sync(
 
     private fun item(name: String, block: () -> Unit) {
         try { block() }
-        catch (e: HttpFailure) { failure(name, e) }
+        catch (e: HttpFailure) {
+            if (e.code >= 500 || e.code in listOf(401, 408, 429)) throw e
+            failure(name, e)
+        }
         catch (_: StrongVersionUnavailable) { stats.issue(name, "服务器未提供强版本标记，暂缓上传或删除") }
         catch (e: IllegalArgumentException) { stats.issue(name, "无法表示该日程，已保留原件") }
         catch (e: java.time.DateTimeException) { stats.issue(name, "日期或时区不受支持") }
@@ -118,8 +130,13 @@ internal class Sync(
 
     fun run(): Stats {
         checkCalendar()
+        val index = if (incremental && remote is Dav) SyncIndex(db, id, remote) else null
+        if (index?.clean() == true && !prefs.contains("edit:$id") && !prefs.contains("batch:$id")) {
+            index.accept()
+            return stats
+        }
         val known = bindings.all(id)
-        val server = if (remote is Dav) remote.listCached(known) else remote.list()
+        val server = index?.list(known) ?: if (remote is Dav) remote.listCached(known) else remote.list()
         checkCalendar()
         val rows = events.getAllEventsWithCalendarIds(listOf(id))
         // A date-only event is a local date, not a fixed instant. Re-anchor the display
@@ -139,11 +156,13 @@ internal class Sync(
         guard(known, rows, server)
         val urls = known.mapTo(hashSetOf()) { it.href }
         val new = candidates(rows, known)
+        val unchanged = unchangedBindings(known, rows, server)
         try {
             for ((href, res) in server) if (href !in urls) {
                 item(title(res.ics)) { replace(null, href, res, null, false) }
             }
             for (binding in known) {
+                if (binding.eventId in unchanged) continue
                 checkCalendar()
                 val resource = server[binding.href]
                 item(title(binding.original)) {
@@ -181,7 +200,25 @@ internal class Sync(
                 if (changed.isNotEmpty()) context.updateWidgets()
             }
         }
+        if (stats.skipped == 0 && !stats.retry && !blocked) index?.accept()
         return stats
+    }
+
+    // Compare already loaded rows in bulk. Writes, removals and conflicts still
+    // go through reconcile(), which re-reads the current series before acting.
+    private fun unchangedBindings(known: List<Binding>, rows: List<Event>, server: Map<String, Resource>): Set<Long> {
+        val roots = rows.associateBy { it.id }
+        val linked = known.mapTo(hashSetOf()) { it.eventId }
+        val children = rows.filter { it.parentId != 0L && it.id !in linked }.groupBy { it.parentId }
+        val result = hashSetOf<Long>()
+        for (b in known) {
+            if (b.etag.isEmpty() || b.etag.startsWith("W/") || server[b.href]?.etag != b.etag) continue
+            val event = roots[b.eventId] ?: continue
+            if (event.getIsAllDay() && event.timeZone != java.time.ZoneId.systemDefault().id) continue
+            val series = Series(event, children[b.eventId].orEmpty())
+            if (!series.preview && !needsRepair(event, b.original) && series.hash() == b.fingerprint) result.add(b.eventId)
+        }
+        return result
     }
 
     // An event can arrive from another device while the local assistant was offline.
@@ -340,10 +377,9 @@ internal val Context.account get() = getSharedPreferences("mo_account", Context.
 class SyncWorker(context: Context, parameters: WorkerParameters) : Worker(context, parameters) {
     companion object {
         private const val NOW = "mo_sync"
-        private const val PERIODIC = "mo_periodic"
         private const val BUTTON = "mo_sync_all_now"
 
-        // Keep a manual tap independent of automatic work waiting in retry backoff.
+        // Explicit sync bypasses the automatic cooldown.
         // The same database lock still serializes writes across the two queues.
         @Synchronized
         internal fun syncNow(context: Context): UUID {
@@ -359,86 +395,119 @@ class SyncWorker(context: Context, parameters: WorkerParameters) : Worker(contex
         }
 
         internal val lock = Any()
-        private val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+        private val online = SyncPlan.online
         private const val MANUAL = "explicit_request"
 
-        fun request(context: Context, changed: Boolean = false, manual: Boolean = false, immediate: Boolean = false) {
-            if (!context.account.hasCloudAccounts || (!manual && SyncFrequency.minutes(context) == 0)) return
+        fun request(context: Context, changed: Boolean = false, manual: Boolean = false, calendarId: Long? = null,
+                    foreground: Boolean = false) {
+            val ctx = context.applicationContext
+            if (!ctx.account.hasCloudAccounts || (!manual && SyncFrequency.minutes(ctx) == 0)) return
+            if (changed && !manual) {
+                SyncPlan.mark(ctx, calendarId)
+                return
+            }
+            if (foreground) {
+                val accounts = ctx.account.cloudAccounts()
+                val round = SyncRound(ctx.account, accounts, SyncFrequency.minutes(ctx), Trigger.FOREGROUND)
+                if (accounts.none { it.books.any(round::eligible) }) return
+            }
             val work = OneTimeWorkRequestBuilder<SyncWorker>().setConstraints(online)
-                .setInputData(workDataOf(MANUAL to manual))
-                .setInitialDelay(if (changed && !immediate) 2L else 0L, TimeUnit.SECONDS).build()
-            WorkManager.getInstance(context).enqueueUniqueWork(NOW,
-                if (changed || manual) ExistingWorkPolicy.APPEND_OR_REPLACE else ExistingWorkPolicy.KEEP, work)
+                .setInputData(workDataOf(MANUAL to manual, SyncPlan.RESUME to foreground)).build()
+            WorkManager.getInstance(ctx).enqueueUniqueWork(NOW,
+                if (manual) ExistingWorkPolicy.APPEND_OR_REPLACE else ExistingWorkPolicy.KEEP, work)
         }
 
-        internal fun schedule(context: Context, minutes: Int): Operation {
-            require(minutes in SyncFrequency.intervals)
-            val manager = WorkManager.getInstance(context)
-            if (minutes == 0) return manager.cancelUniqueWork(PERIODIC)
-            val periodic = PeriodicWorkRequestBuilder<SyncWorker>(minutes.toLong(), TimeUnit.MINUTES)
-                .setInitialDelay(minutes.toLong(), TimeUnit.MINUTES)
-                .setConstraints(online).build()
-            return manager.enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.UPDATE, periodic)
-        }
+        internal fun schedule(context: Context, minutes: Int): Operation = SyncPlan.regular(context, minutes)
 
         fun enable(context: Context) {
-            schedule(context, SyncFrequency.minutes(context))
-            // The first download also runs when a user connects in manual mode.
+            SyncPlan.verify(context)
             request(context, manual = true)
         }
 
         fun disable(context: Context) {
-            WorkManager.getInstance(context).apply { cancelUniqueWork(NOW); cancelUniqueWork(PERIODIC); cancelUniqueWork(BUTTON) }
+            SyncPlan.cancel(context)
+            WorkManager.getInstance(context).apply { cancelUniqueWork(NOW); cancelUniqueWork(BUTTON) }
         }
     }
 
     override fun doWork(): Result = synchronized(lock) {
         val ctx = applicationContext
-        if (SyncFrequency.minutes(ctx) == 0 && !inputData.getBoolean(MANUAL, false)) {
-            return@synchronized Result.success()
-        }
         val prefs = ctx.account
-        if (!prefs.hasCloudAccounts) return@synchronized Result.success()
-        val db = EventsDatabase.getInstance(ctx)
-        prefs.edit().putString("status", "正在同步…").apply()
+        val interval = SyncFrequency.minutes(ctx)
+        val deadline = inputData.getLong(SyncPlan.RETRY_AT, 0L)
+        val trigger = when {
+            inputData.getBoolean(MANUAL, false) -> Trigger.MANUAL
+            inputData.getBoolean(SyncPlan.EDIT, false) -> Trigger.EDIT
+            inputData.getBoolean(SyncPlan.RESUME, false) -> Trigger.FOREGROUND
+            deadline > 0 -> Trigger.RETRY
+            SyncPlan.VERSION in tags -> Trigger.PERIODIC
+            else -> Trigger.OTHER
+        }
+        if (!prefs.hasCloudAccounts || interval == 0 && trigger != Trigger.MANUAL)
+            return@synchronized Result.success()
+
+        val started = android.os.SystemClock.elapsedRealtime()
         try {
             val accounts = prefs.cloudAccounts()
             check(accounts.isNotEmpty())
             val voice = Stats()
-            try { VoiceUpload.scan(ctx, requestUpload = false, stats = voice) }
+            try { VoiceUpload.scan(ctx, requestUpload = trigger == Trigger.RETRY, stats = voice, quick = trigger != Trigger.MANUAL) }
             catch (_: Exception) { voice.issue("小布", "系统日历暂不可用，请检查权限") }
-            val stats = ctx.syncCloudAccounts(accounts, db)
+            val round = SyncRound(prefs, accounts, interval, trigger)
+            if (accounts.none { it.books.any(round::eligible) }) return@synchronized Result.success()
+            prefs.edit().putString("status", "正在同步…").apply()
+            val stats = ctx.syncCloudAccounts(accounts, EventsDatabase.getInstance(ctx), round = round)
             stats.skipped += voice.skipped
             stats.conflicts += voice.conflicts
             stats.notes.addAll(voice.notes)
-            val retry = stats.retry && runAttemptCount < 5
-            prefs.edit().putLong("last", System.currentTimeMillis())
+            val waiting = SyncPlan.nextFailure(ctx, System.currentTimeMillis()) != null
+            val tail = if (waiting) "，失败的日历按同步间隔再试" else ""
+            val ok = stats.skipped == 0 && stats.conflicts == 0 && !waiting
+            val now = System.currentTimeMillis()
+            val edit = prefs.edit().putLong("last", now).putLong("durationMs", android.os.SystemClock.elapsedRealtime() - started)
+                .putLong("attemptCount", prefs.getLong("attemptCount", 0) + 1)
                 .putString("details", stats.notes.take(100).joinToString("\n"))
-                .putString("status", stats.toString() + if (retry) "，稍后重试" else "").apply()
-            val message = syncSummary(prefs.cloudBooks().size, stats)
-            if (retry) Result.retry() else Result.success(workDataOf("summary" to message,
-                "ok" to (stats.skipped == 0 && stats.conflicts == 0)))
+                .putString("status", stats.toString() + tail)
+            if (ok) edit.putLong("lastSuccess", now)
+            edit.apply()
+            val message = syncSummary(prefs.cloudBooks().size, stats) + tail
+            Result.success(workDataOf("summary" to message, "ok" to ok))
         } catch (e: Exception) {
-            val retry = runAttemptCount < 5 && e is IOException && (e !is HttpFailure || e.code >= 500 || e.code == 429)
-            prefs.edit().putString("status", errorText(e) + if (retry) "，稍后重试" else "").apply()
-            if (retry) Result.retry() else Result.success(workDataOf("summary" to errorText(e), "ok" to false))
+            val message = errorText(e)
+            prefs.edit().putString("status", message).apply()
+            Result.success(workDataOf("summary" to message, "ok" to false))
+        } finally {
+            // WorkManager's default retry starts at 30 seconds. Only our
+            // interval-based, per-calendar deadlines may reattempt a failure.
+            SyncPlan.arm(ctx, deadline)
         }
     }
 }
 
 internal fun Context.syncCloudAccounts(
-    accounts: List<CloudAccount>, db: EventsDatabase, remote: (CloudBook, Dav) -> Remote = { _, dav -> dav }
+    accounts: List<CloudAccount>, db: EventsDatabase, remote: (CloudBook, Dav) -> Remote = { _, dav -> dav },
+    round: SyncRound? = null
 ): Stats = syncAccounts(accounts) { login ->
-    val password = Vault.open(login.token)
-    val discovered = if (login.syncAll) Dav(login.user, password, server = login.server).discover() else null
+    if (round != null && (!round.available(login) || login.books.none(round::eligible))) return@syncAccounts Stats()
+    fun prepare(): Pair<String, List<CollectionRef>?> {
+        val password = Vault.open(login.token)
+        // A local save can immediately use the already selected endpoint.
+        // Discover new calendars on regular and explicit refreshes.
+        val discover = login.syncAll && round?.trigger != Trigger.EDIT
+        return password to if (discover) Dav(login.user, password, server = login.server).discover() else null
+    }
+    val (password, discovered) = round?.login(login, ::prepare) ?: prepare()
     val owner = if (discovered != null) includeNewBooks(login, discovered) else login
     syncBooks(owner.books) { book ->
-        if (discovered != null && discovered.none { it.url == book.url && it.writable }) {
-            return@syncBooks Stats().apply { issue(book.name, "日历已不可用或变为只读，保留本机副本") }
+        if (round != null && (!round.available(owner) || !round.eligible(book))) return@syncBooks Stats()
+        fun transfer(): Stats {
+            if (discovered != null && discovered.none { it.url == book.url && it.writable })
+                return Stats().apply { issue(book.name, "日历已不可用或变为只读，保留本机副本") }
+            check(db.CalendarsDao().getCalendarWithId(book.id) != null)
+            val client = Dav(owner.user, password, book.url, server = owner.server)
+            return Sync(this, db, book.id, book.url, remote(book, client)).run()
         }
-        check(db.CalendarsDao().getCalendarWithId(book.id) != null)
-        val client = Dav(owner.user, password, book.url, server = owner.server)
-        Sync(this, db, book.id, book.url, remote(book, client)).run()
+        round?.run(owner, book, ::transfer) ?: transfer()
     }
 }
 

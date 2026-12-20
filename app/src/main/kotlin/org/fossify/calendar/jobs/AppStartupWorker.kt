@@ -37,6 +37,7 @@ class AppStartupWorker(
             return Result.retry()
         }
 
+        org.fossify.calendar.mo.SyncPlan.verify(applicationContext)
         CalDAVUpdateListener.ensureScheduled(applicationContext)
         recheckCalDAVCalendars(true) {}
         Result.success()

@@ -41,6 +41,8 @@ interface VoiceLinksDao {
 internal object VoiceUpload {
     private const val SOURCE = "voice_source"
     private const val BASE = "voice_after"
+    private const val WATERMARK = "voice_last_seen"
+    private const val FULL = "voice_checked_at"
     private const val IDENTITY = "voice_identity"
     private const val ALL = "voice_all"
     private val assistants = setOf("com.heytap.speechassist", "com.coloros.speechassist", "com.oppo.speechassist")
@@ -62,7 +64,7 @@ internal object VoiceUpload {
         listOf(c.accountType, c.accountName, c.id.toString()).joinToString("\u0000").toByteArray()).toString()
 
     fun disable(ctx: Context) = synchronized(PhoneCalendars) {
-        if (source(ctx) >= 0) ctx.account.edit().remove(SOURCE).remove(BASE).remove(IDENTITY)
+        if (source(ctx) >= 0) ctx.account.edit().remove(SOURCE).remove(BASE).remove(IDENTITY).remove(WATERMARK).remove(FULL)
             .remove("voice_target").remove(ALL).remove("voice_observed").remove("voice_name").apply()
         org.fossify.calendar.jobs.CalDAVUpdateListener.ensureScheduled(ctx)
     }
@@ -76,7 +78,7 @@ internal object VoiceUpload {
             "${Events.CALENDAR_ID}=?", arrayOf(calendar.id.toString()), "${Events._ID} DESC")).use {
             if (it.moveToFirst()) it.getLong(0) else 0L
         }
-        check(ctx.account.edit().remove("voice_target").putInt(SOURCE, calendar.id).putLong(BASE, last)
+        check(ctx.account.edit().remove("voice_target").putInt(SOURCE, calendar.id).putLong(BASE, last).putLong(WATERMARK, last).remove(FULL)
             .putString(IDENTITY, identity(calendar)).putBoolean(ALL, all).remove("voice_observed")
             .putString("voice_name", calendar.displayName).commit())
         val selected = ctx.config.getSyncedCalendarIdsAsList().toSet()
@@ -90,7 +92,7 @@ internal object VoiceUpload {
     internal fun recognized(custom: String?, mutators: String?): Boolean =
         custom in assistants || mutators?.split(',')?.map { it.trim() }?.firstOrNull() in assistants
 
-    fun scan(ctx: Context, requestUpload: Boolean = true, stats: Stats = Stats()) {
+    fun scan(ctx: Context, requestUpload: Boolean = true, stats: Stats = Stats(), quick: Boolean = false) {
         if (ctx.account.contains("voice_target") && source(ctx) >= 0 && PhoneCalendars.allowed(ctx)) {
             synchronized(PhoneCalendars) {
                 val selected = ctx.config.getSyncedCalendarIdsAsList().toSet()
@@ -101,8 +103,10 @@ internal object VoiceUpload {
         val target = destination(ctx)
         if (source(ctx) < 0 || target <= 0 || !PhoneCalendars.allowed(ctx)) return
         val db = EventsDatabase.getInstance(ctx)
-        if (transfer(ctx, db, target, stats) && requestUpload && ctx.isCloudCalendar(target))
-            SyncWorker.request(ctx, changed = true, immediate = true)
+        if (transfer(ctx, db, target, stats, quick) && ctx.isCloudCalendar(target)) {
+            if (requestUpload) SyncWorker.request(ctx, changed = true, calendarId = target)
+            else SyncPlan.mark(ctx, target, enqueue = false)
+        }
     }
 
     @SuppressLint("MissingPermission")
@@ -129,7 +133,7 @@ internal object VoiceUpload {
         a.repeatInterval == b.repeatInterval && a.repeatRule == b.repeatRule &&
         a.repeatLimit == b.repeatLimit && a.repetitionExceptions == b.repetitionExceptions
 
-    fun transfer(ctx: Context, db: EventsDatabase, target: Long, stats: Stats): Boolean = synchronized(PhoneCalendars) {
+    fun transfer(ctx: Context, db: EventsDatabase, target: Long, stats: Stats, quick: Boolean = false): Boolean = synchronized(PhoneCalendars) {
         val id = source(ctx)
         if (id < 0 || target != destination(ctx) || !PhoneCalendars.allowed(ctx)) return false
         if (!canRoute(ctx, target)) return false
@@ -137,7 +141,13 @@ internal object VoiceUpload {
         val identity = identity(calendar)
         if (identity != ctx.account.getString(IDENTITY, null)) return false
         VoiceInbox.current(ctx, calendar)
-        val selected = candidates(ctx, id, ctx.account.getLong(BASE, Long.MAX_VALUE))
+        // Provider notifications always revisit earlier rows (including edits).
+        // A routine sync after a recent scan only needs to catch new IDs.
+        val stamp = System.currentTimeMillis()
+        val base = ctx.account.getLong(BASE, Long.MAX_VALUE)
+        val after = if (quick && stamp - ctx.account.getLong(FULL, 0) in 0L until 3_600_000L)
+            ctx.account.getLong(WATERMARK, base) else base
+        val selected = candidates(ctx, id, after)
         if (selected.isEmpty()) return false
         val incoming = ctx.calDAVHelper.voiceEvents(calendar, target, selected.keys)
         val dao = db.EventsDao()
@@ -149,9 +159,11 @@ internal object VoiceUpload {
             val mirrored = if (id in ctx.config.getSyncedCalendarIdsAsList())
                 dao.getEventsFromCalDAVCalendar("$CALDAV-$id").associateBy { it.importId }
                 else emptyMap()
-            val cloud = dao.getAllEventsWithCalendarIds(listOf(target)).associateBy { it.id!! }.toMutableMap()
-            val uids = db.bindings().all(target).associate { binding ->
-                binding.original.lineSequence().firstOrNull { it.startsWith("UID:", true) }?.drop(4) to binding.eventId
+            val cloud by lazy { dao.getAllEventsWithCalendarIds(listOf(target)).associateBy { it.id!! }.toMutableMap() }
+            val uids by lazy {
+                db.bindings().all(target).associate { binding ->
+                    binding.original.lineSequence().firstOrNull { it.startsWith("UID:", true) }?.drop(4) to binding.eventId
+                }
             }
             for ((row, event) in incoming) {
                 if (event.isEventCanceled() || event.title.isBlank()) continue
@@ -202,6 +214,12 @@ internal object VoiceUpload {
                 }
             }
         })
+        val seen = incoming.maxOfOrNull { it.first }
+        if (seen != null && source(ctx) == id) {
+            val progress = ctx.account.edit().putLong(WATERMARK, maxOf(seen, ctx.account.getLong(WATERMARK, base)))
+            if (after == base) progress.putLong(FULL, stamp)
+            progress.apply()
+        }
         if (reminders.isNotEmpty()) ctx.config.addDisplayCalendar(target.toString())
         reminders.forEach { event ->
             ctx.cancelPendingIntent(event.id!!)

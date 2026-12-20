@@ -16,7 +16,7 @@ internal object SyncFrequency {
 
     fun summary(ctx: Context): String {
         if (minutes(ctx) == 0) return "首次连接后，仅在点按“立即同步”或手动刷新时下载和上传日程。"
-        return "连接后自动下载服务器更新，上传所选云日历的变更。打开日历或编辑后也会同步。后台时间可能受系统省电影响。"
+        return "新建和编辑后立即请求上传。连接失败时按所选间隔再试，也可手动同步。系统省电可能推迟后台任务。"
     }
 
     fun choose(activity: Activity, changed: () -> Unit) {
@@ -26,7 +26,8 @@ internal object SyncFrequency {
                 settings(activity).edit().putInt("minutes", value).apply()
                 if (activity.account.hasCloudAccounts) {
                     SyncWorker.schedule(activity, value)
-                    if (value != 0) SyncWorker.request(activity)
+                    SyncPlan.arm(activity)
+                    if (value != 0) SyncWorker.request(activity, foreground = true)
                 }
             }
             changed()

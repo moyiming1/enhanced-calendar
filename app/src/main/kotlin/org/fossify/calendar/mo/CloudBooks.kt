@@ -109,6 +109,7 @@ private fun Context.saveAccounts(accounts: List<CloudAccount>, defaultId: Long?,
     if (fallback in ids) edit.putLong("id", fallback) else edit.remove("id")
     for (book in removed) {
         edit.remove("approved:" + book.id).remove("restore:" + book.id)
+        edit.remove("failed:${book.id}").remove("edit:${book.id}").remove("ok:${book.id}")
     }
     check(edit.commit())
     if (defaultId != null) config.defaultCalendarId = defaultId
@@ -162,7 +163,7 @@ internal fun Context.disconnectCloud(owner: CloudAccount, replacement: Long? = n
     if (removingDefault && remaining.isNotEmpty()) require(remaining.any { a -> a.books.any { it.id == replacement } })
     owner.books.forEach { OfflineCalendars.keep(this, owner.user, it.url, it.id) }
     saveAccounts(remaining, if (removingDefault) replacement ?: -1L else null, owner.books)
-    if (remaining.isEmpty()) SyncWorker.disable(this)
+    if (remaining.isEmpty()) SyncWorker.disable(this) else SyncPlan.arm(this)
     org.fossify.calendar.jobs.CalDAVUpdateListener.ensureScheduled(this)
 }
 

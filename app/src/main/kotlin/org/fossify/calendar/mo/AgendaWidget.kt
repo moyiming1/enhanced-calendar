@@ -49,6 +49,9 @@ class CompactAgendaWidget : AgendaWidget()
 open class AgendaWidget : AppWidgetProvider() {
     companion object {
         private val executor = Executors.newSingleThreadExecutor()
+        private val refreshQueued = java.util.concurrent.atomic.AtomicBoolean()
+        private val invalidation = java.util.concurrent.atomic.AtomicBoolean()
+        private var midnightAt = 0L
         private const val SELECT = "mo.select."
         private const val SYNC = "mo.sync"
         private val weekdays = "一二三四五六日"
@@ -60,10 +63,13 @@ open class AgendaWidget : AppWidgetProvider() {
             now.toLocalDate().plusDays(1).atStartOfDay(now.zone).toInstant().toEpochMilli()
 
         internal fun scheduleMidnight(ctx: Context, enabled: Boolean) {
+            val at = if (enabled) nextMidnight(ZonedDateTime.now()) else 0L
+            if (enabled && at == midnightAt) return
             val intent = Intent(ctx, AgendaWidget::class.java).setAction("mo.midnight")
             val op = PendingIntent.getBroadcast(ctx, 0, intent, flags)
-            if (enabled) ctx.setExactAlarm(nextMidnight(ZonedDateTime.now()), op)
+            if (enabled) ctx.setExactAlarm(at, op)
             else ctx.getSystemService(AlarmManager::class.java).cancel(op)
+            midnightAt = at
         }
 
         private fun ids(context: Context): IntArray {
@@ -73,8 +79,12 @@ open class AgendaWidget : AppWidgetProvider() {
         }
 
         fun refresh(context: Context) {
-            val ids = ids(context)
-            if (ids.isNotEmpty()) context.sendBroadcast(Intent(context, AgendaWidget::class.java).setAction("mo.refresh"))
+            if (!invalidation.compareAndSet(false, true)) return
+            val app = context.applicationContext
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                invalidation.set(false)
+                if (ids(app).isNotEmpty()) app.sendBroadcast(Intent(app, AgendaWidget::class.java).setAction("mo.refresh"))
+            }
         }
     }
 
@@ -84,6 +94,8 @@ open class AgendaWidget : AppWidgetProvider() {
         val ids = ids(app)
         val state = app.getSharedPreferences("mo_widget", Context.MODE_PRIVATE)
         val action = intent.action.orEmpty()
+        if (action == "mo.midnight" || action == Intent.ACTION_TIME_CHANGED || action == Intent.ACTION_TIMEZONE_CHANGED ||
+            action == Intent.ACTION_MY_PACKAGE_REPLACED || action == Intent.ACTION_BOOT_COMPLETED) midnightAt = 0L
         scheduleMidnight(app, ids.isNotEmpty())
         if (action.startsWith(SELECT)) {
             val id = intent.getIntExtra("id", 0)
@@ -99,10 +111,22 @@ open class AgendaWidget : AppWidgetProvider() {
             return
         }
         if (ids.isEmpty()) return
+        // Coalesce only queued data invalidations. The first is immediate;
+        // an edit during rendering queues a fresh pass. Never merge button taps.
+        val redraw = action == "mo.refresh"
+        if (redraw && !refreshQueued.compareAndSet(false, true)) return
         val token = goAsync()
         executor.execute {
+            if (redraw) refreshQueued.set(false)
             try {
-                refreshAgendaWidgets(ids, {
+                val targets = when {
+                    action.startsWith(SELECT) -> intArrayOf(intent.getIntExtra("id", 0))
+                    action == AppWidgetManager.ACTION_APPWIDGET_UPDATE ->
+                        intent.getIntArrayExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS)
+                            ?.filter { it in ids }?.toIntArray()?.takeIf { it.isNotEmpty() } ?: ids
+                    else -> ids(app)
+                }
+                refreshAgendaWidgets(targets, {
                     if (action == SYNC) org.fossify.calendar.jobs.PhoneChanges.refresh(app, true)
                 }) { id ->
                     val today = LocalDate.now()

@@ -24,11 +24,13 @@ import java.util.concurrent.Executors
 
 @Database(
     entities = [Event::class, CalendarEntity::class, Widget::class, Task::class, org.fossify.calendar.mo.Binding::class,
-        org.fossify.calendar.mo.VoiceLink::class],
-    version = 14
+        org.fossify.calendar.mo.VoiceLink::class, org.fossify.calendar.mo.SyncCursor::class],
+    version = 15
 )
 @TypeConverters(Converters::class)
 abstract class EventsDatabase : RoomDatabase() {
+
+    abstract fun cursors(): org.fossify.calendar.mo.CursorDao
 
     abstract fun voiceLinks(): org.fossify.calendar.mo.VoiceLinksDao
     abstract fun bindings(): org.fossify.calendar.mo.BindingsDao
@@ -54,6 +56,11 @@ abstract class EventsDatabase : RoomDatabase() {
                             name = "events.db"
                         )
                             .addCallback(object : Callback() {
+                                override fun onOpen(db: SupportSQLiteDatabase) {
+                                    super.onOpen(db)
+                                    org.fossify.calendar.mo.trackCalendarChanges(db)
+                                }
+
                                 override fun onCreate(db: SupportSQLiteDatabase) {
                                     super.onCreate(db)
                                     insertLocalCalendar(context)
@@ -93,6 +100,14 @@ abstract class EventsDatabase : RoomDatabase() {
                                         SELECT href, eventId, calendarId, etag, fingerprint, original FROM mo_bindings""")
                                     db.execSQL("DROP TABLE mo_bindings")
                                     db.execSQL("ALTER TABLE mo_bindings_new RENAME TO mo_bindings")
+                                }
+                            })
+                            .addMigrations(object : Migration(14, 15) {
+                                override fun migrate(db: SupportSQLiteDatabase) {
+                                    db.execSQL("""CREATE TABLE IF NOT EXISTS mo_sync_cursor (
+                                        calendarId INTEGER NOT NULL PRIMARY KEY, identity TEXT NOT NULL,
+                                        revision INTEGER NOT NULL, verified INTEGER NOT NULL, token TEXT NOT NULL,
+                                        lastFull INTEGER NOT NULL, zone TEXT NOT NULL)""")
                                 }
                             })
                             .build()
