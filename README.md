@@ -9,7 +9,7 @@ An Android calendar that puts the month and the selected day's agenda side by si
   <img src="docs/images/widget-dark.png" width="48%" alt="The same calendar and agenda in dark mode">
 </p>
 
-Add the **4×2** or **4×3** widget and tap a date to see its events. A short line under a date means it has events. The app supports light, dark and system themes.
+Add the **4×2** or **4×3** widget and tap a date to see its events. The app supports light, dark and system themes.
 
 ## Sync your calendars
 

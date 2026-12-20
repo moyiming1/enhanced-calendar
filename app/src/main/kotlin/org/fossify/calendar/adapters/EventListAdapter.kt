@@ -21,7 +21,6 @@ import org.fossify.commons.extensions.adjustAlpha
 import org.fossify.commons.extensions.applyColorFilter
 import org.fossify.commons.extensions.beVisibleIf
 import org.fossify.commons.extensions.getProperTextColor
-import org.fossify.commons.helpers.MEDIUM_ALPHA
 import org.fossify.commons.helpers.ensureBackgroundThread
 import org.fossify.commons.interfaces.RefreshRecyclerViewListener
 import org.fossify.commons.views.MyRecyclerView
@@ -36,7 +35,6 @@ class EventListAdapter(
     private val replaceDescription = activity.config.replaceDescription
     private val dimPastEvents = activity.config.dimPastEvents
     private val dimCompletedTasks = activity.config.dimCompletedTasks
-    private val now = getNowSeconds()
     private var use24HourFormat = activity.config.use24HourFormat
     private var currentItemsHash = listItems.hashCode()
     private var isPrintVersion = false
@@ -154,23 +152,12 @@ class EventListAdapter(
             eventItemDescription.beVisibleIf(displayDescription && eventItemDescription.text.isNotEmpty())
             eventItemColorBar.background.applyColorFilter(listEvent.color)
 
-            var newTextColor = textColor
-            if (listEvent.isAllDay || listEvent.startTS <= now && listEvent.endTS <= now) {
-                if (listEvent.isAllDay && Formatter.getDayCodeFromTS(listEvent.startTS) == Formatter.getDayCodeFromTS(now) && !isPrintVersion) {
-                    newTextColor = properPrimaryColor
-                }
-
-                val adjustAlpha = if (listEvent.isTask) {
-                    dimCompletedTasks && listEvent.isTaskCompleted
-                } else {
-                    dimPastEvents && listEvent.isPastEvent && !isPrintVersion
-                }
-                if (adjustAlpha) {
-                    newTextColor = newTextColor.adjustAlpha(.75f)
-                }
-            } else if (listEvent.startTS <= now && listEvent.endTS >= now && !isPrintVersion) {
-                newTextColor = properPrimaryColor
+            val dim = if (listEvent.isTask) {
+                dimCompletedTasks && listEvent.isTaskCompleted
+            } else {
+                dimPastEvents && listEvent.isPastEvent && !isPrintVersion
             }
+            val newTextColor = if (dim) textColor.adjustAlpha(.75f) else textColor
 
             eventItemTime.setTextColor(newTextColor)
             eventItemTitle.setTextColor(newTextColor)

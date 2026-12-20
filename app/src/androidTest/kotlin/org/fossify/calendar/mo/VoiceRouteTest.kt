@@ -164,20 +164,19 @@ class VoiceRouteTest {
                     val cell = (grid.getChildAt(1 + index / 7) as ViewGroup).getChildAt(index % 7)
                     val image = Bitmap.createBitmap(root.width,root.height,Bitmap.Config.ARGB_8888)
                     root.draw(Canvas(image))
-                    val marker = cell.background as android.graphics.drawable.LayerDrawable
-                    val circle = (marker.getDrawable(0) as android.graphics.drawable.LayerDrawable).getDrawable(0).bounds
-                    val bar = marker.getDrawable(1).bounds
-                    assertTrue(bar.width() >= 3 * bar.height())
-                    assertTrue(kotlin.math.abs(bar.centerX() - circle.centerX()) <= 1)
-                    assertTrue(bar.top > circle.centerY() && bar.bottom < circle.bottom)
-                    assertTrue(cell.contentDescription.contains("有日程"))
-                    val otherIndex = index + offsets.first().toInt()
-                    val otherCell = (grid.getChildAt(1 + otherIndex / 7) as ViewGroup).getChildAt(otherIndex % 7) as TextView
-                    val line = otherCell.compoundDrawables[3] as android.graphics.drawable.GradientDrawable
-                    assertTrue(line.intrinsicWidth >= bar.width())
-                    assertEquals(host.getColor(R.color.mo_widget_event_line), line.color!!.defaultColor)
-                    assertEquals(android.graphics.Color.WHITE, (marker.getDrawable(1) as android.graphics.drawable.GradientDrawable).color!!.defaultColor)
-                    assertNull((grid.getChildAt(0) as ViewGroup).getChildAt(0).let { (it as TextView).compoundDrawables[3] })
+                    val primary = Appearance.resolved(host).getColor(R.color.mo_main)
+                    assertEquals(primary, month.currentTextColor)
+                    assertEquals(primary, root.findViewById<TextView>(R.id.mo_day).currentTextColor)
+                    assertEquals(1, (cell.background as android.graphics.drawable.LayerDrawable).numberOfLayers)
+                    for (r in 1 until grid.childCount) {
+                        val row = grid.getChildAt(r) as ViewGroup
+                        for (c in 0 until row.childCount) {
+                            val day = row.getChildAt(c) as TextView
+                            assertNull(day.compoundDrawables[3])
+                            if (day !== cell) assertNull(day.background)
+                            assertFalse(day.contentDescription.contains("有日程"))
+                        }
+                    }
                     val container = root.findViewById<ViewGroup>(R.id.mo_items)
                     assertEquals(2,container.childCount)
                     assertEquals(0,container.getChildAt(0).top)

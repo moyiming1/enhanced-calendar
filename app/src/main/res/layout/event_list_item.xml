@@ -46,7 +46,7 @@
 
         <TextView
             android:id="@+id/event_item_title"
-            android:textStyle="bold"
+            android:textStyle="normal"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:ellipsize="end"

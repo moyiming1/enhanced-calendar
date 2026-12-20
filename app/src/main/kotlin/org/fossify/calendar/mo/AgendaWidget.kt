@@ -156,7 +156,8 @@ open class AgendaWidget : AppWidgetProvider() {
         })
         root.setInt(R.id.mo_divider, "setBackgroundColor", ctx.getColor(R.color.mo_rule))
         root.setTextColor(R.id.mo_day, ctx.getColor(R.color.mo_main))
-        listOf(R.id.mo_month, R.id.mo_add).forEach { root.setTextColor(it, ctx.getColor(R.color.mo_red)) }
+        root.setTextColor(R.id.mo_month, ctx.getColor(R.color.mo_main))
+        root.setTextColor(R.id.mo_add, ctx.getColor(R.color.mo_red))
         listOf(R.id.mo_prev, R.id.mo_next, R.id.mo_refresh, R.id.mo_more).forEach { root.setTextColor(it, ctx.getColor(R.color.mo_hint)) }
         // Header shares 0.9 / 1.9 of the content width with two 28dp arrows.
         val available = (width - 2 * inset - if (tiny) 15 else 19) * .9f / 1.9f - 62f
@@ -199,11 +200,6 @@ open class AgendaWidget : AppWidgetProvider() {
         val holiday = ChineseDates.get(ctx, date).holiday
         root.setContentDescription(R.id.mo_day, "$fullLabel $holiday".trim())
         root.setOnClickPendingIntent(R.id.mo_day, open)
-        val events = mutableListOf<Event>()
-        ctx.eventsHelper.getEventsSync(start(cells.first()), start(cells.last().plusDays(1)) - 1, applyTypeFilter = true) { list ->
-            events.addAll(list.filterNot { it.isTaskCompleted() || it.isEventCanceled() })
-        }
-        fun overlaps(e: Event, day: LocalDate) = e.startTS < start(day.plusDays(1)) && maxOf(e.endTS, e.startTS + 1) > start(day)
         val muted = ctx.getColor(R.color.mo_hint)
         root.removeAllViews(R.id.mo_grid)
         val weeks = if (cells[35].month == date.month) 6 else 5
@@ -224,13 +220,9 @@ open class AgendaWidget : AppWidgetProvider() {
             else -> regular
         }
         val todayMarker = marker(R.drawable.mo_today, R.drawable.mo_today_compact, R.drawable.mo_today_tiny)
-        val todayWithEvent = marker(R.drawable.mo_marked_today, R.drawable.mo_marked_today_compact, R.drawable.mo_marked_today_tiny)
         val selectedMarker = if (dark)
             marker(R.drawable.mo_selected_dark, R.drawable.mo_selected_dark_compact, R.drawable.mo_selected_dark_tiny)
         else marker(R.drawable.mo_selected_light, R.drawable.mo_selected_light_compact, R.drawable.mo_selected_light_tiny)
-        val selectedWithEvent = if (dark)
-            marker(R.drawable.mo_marked_dark, R.drawable.mo_marked_dark_compact, R.drawable.mo_marked_dark_tiny)
-        else marker(R.drawable.mo_marked_light, R.drawable.mo_marked_light_compact, R.drawable.mo_marked_light_tiny)
         for (week in -1 until weeks) {
             val row = RemoteViews(ctx.packageName, R.layout.mo_week)
             for ((i, cell) in cellIds.withIndex()) {
@@ -244,23 +236,11 @@ open class AgendaWidget : AppWidgetProvider() {
                 row.size(cell, if (d == today || d == date) markedSize else daySize)
                 val info = ChineseDates.get(ctx, d)
                 row.setTextViewText(cell, d.dayOfMonth.toString())
-                val scheduled = events.any { overlaps(it, d) }
-                // A highlighted day's line is anchored inside the circle, independent of
-                // font metrics. Plain dates use a rounded line just below the digits.
-                val bg = when {
-                    d == today -> if (scheduled) todayWithEvent else todayMarker
-                    d == date -> if (scheduled) selectedWithEvent else selectedMarker
+                row.setInt(cell, "setBackgroundResource", when {
+                    d == today -> todayMarker
+                    d == date -> selectedMarker
                     else -> 0
-                }
-                row.setInt(cell, "setBackgroundResource", bg)
-                val line = when {
-                    !scheduled || bg != 0 -> 0
-                    tinyCircle -> R.drawable.mo_event_bar_small
-                    else -> R.drawable.mo_event_bar
-                }
-                val gap = if (line != 0 || bg != 0 && scheduled) ctx.dp(2) else ctx.dp(1)
-                row.setViewPadding(cell, 0, 0, 0, gap)
-                row.setTextViewCompoundDrawables(cell, 0, 0, 0, line)
+                })
                 row.setTextColor(cell, when {
                     d == today -> android.graphics.Color.WHITE
                     d == date -> ctx.getColor(R.color.mo_background)
@@ -271,12 +251,21 @@ open class AgendaWidget : AppWidgetProvider() {
                     else -> ctx.getColor(R.color.mo_main)
                 })
                 row.setOnClickPendingIntent(cell, choose(d))
-                row.setContentDescription(cell, (d.toString() + " " + info.holiday).trim() + if (scheduled) "，有日程" else "")
+                row.setContentDescription(cell, (d.toString() + " " + info.holiday).trim())
             }
             root.addView(R.id.mo_grid, row)
         }
 
-        val agenda = events.filter { overlaps(it, date) }.sortedWith(compareBy({ !it.getIsAllDay() }, { it.startTS }, { it.title }))
+        val dayStart = start(date)
+        val dayEnd = start(date.plusDays(1))
+        val agenda = mutableListOf<Event>()
+        ctx.eventsHelper.getEventsSync(dayStart, dayEnd - 1, applyTypeFilter = true) { events ->
+            events.filterTo(agenda) {
+                !it.isTaskCompleted() && !it.isEventCanceled() && it.startTS < dayEnd &&
+                    (it.startTS >= dayStart || it.endTS > dayStart)
+            }
+        }
+        agenda.sortWith(compareBy({ !it.getIsAllDay() }, { it.startTS }, { it.title }))
         val rowHeight = maxOf(30f, 30f * scale) + 6f
         val count = ((height - if (tiny) 50 else 73) / rowHeight).toInt().coerceIn(1, 6)
         root.removeAllViews(R.id.mo_items)
@@ -291,8 +280,8 @@ open class AgendaWidget : AppWidgetProvider() {
             val subtitle = when {
                 e.getIsAllDay() -> "全天"
                 e.isTask() || e.endTS <= e.startTS -> time(e.startTS)
-                else -> (if (e.startTS < start(date)) "前一天" else time(e.startTS)) + " – " +
-                    (if (e.endTS > start(date.plusDays(1))) "次日" else time(e.endTS))
+                else -> (if (e.startTS < dayStart) "前一天" else time(e.startTS)) + " – " +
+                    (if (e.endTS > dayEnd) "次日" else time(e.endTS))
             }
             row.setTextViewText(R.id.mo_time, subtitle)
             row.setInt(R.id.mo_bar, "setBackgroundColor", e.color)

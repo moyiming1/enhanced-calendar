@@ -9,7 +9,6 @@
     <color name="mo_rule">#D6D6DB</color>
     <color name="mo_chip">#EFEFF1</color>
     <color name="mo_red">#E92A34</color>
-    <color name="mo_widget_event_line">#F1767D</color>
     <color name="mo_green">#32B85C</color>
     <style name="MoAction">
         <item name="android:textColor">@color/mo_red</item>
@@ -54,6 +53,4 @@
     </style>
     <color name="mo_work">#126AC2</color>
     <color name="sync_notice">#173559</color>
-    <color name="sync_ink">#174B88</color>
-    <color name="sync_fill">#E6F0FF</color>
 </resources>

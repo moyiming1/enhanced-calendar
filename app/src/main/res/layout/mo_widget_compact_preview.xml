@@ -5,7 +5,7 @@
     <LinearLayout android:layout_width="0dp" android:layout_height="match_parent"
         android:layout_weight="0.9" android:orientation="vertical">
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:textColor="@color/mo_red" android:textSize="14sp" android:textStyle="bold" android:text="2027年2月　 ‹　›"/>
+            android:textColor="@color/mo_main" android:textSize="14sp" android:textStyle="bold" android:text="2027年2月　 ‹　›"/>
         <TextView android:layout_width="match_parent" android:layout_height="match_parent"
             android:gravity="center" android:textSize="10sp" android:textColor="@color/mo_main"
             android:fontFamily="monospace" android:lineSpacingExtra="1dp"

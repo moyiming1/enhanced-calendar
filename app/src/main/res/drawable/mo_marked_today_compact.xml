@@ -1,5 +1,0 @@
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@drawable/mo_today_compact" />
-    <item android:drawable="@drawable/mo_event_bar_white" android:gravity="center"
-        android:width="6dp" android:height="1.25dp" android:top="10.5dp" />
-</layer-list>

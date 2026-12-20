@@ -17,7 +17,7 @@
             <TextView android:id="@+id/sync_label" android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:layout_marginStart="5dp" android:text="同步" android:textSize="14sp"
                 android:fontFamily="sans-serif-medium" android:textStyle="bold"
-                android:textColor="@color/sync_ink" android:maxLines="1" android:includeFontPadding="false" />
+                android:textColor="@color/mo_red" android:maxLines="1" android:includeFontPadding="false" />
         </LinearLayout>
     </FrameLayout>
     <ImageButton android:id="@+id/mo_view" style="@style/MoIcon"
