@@ -16,6 +16,7 @@ import org.fossify.calendar.extensions.*
 import org.fossify.calendar.helpers.Config
 import org.fossify.calendar.helpers.DAY_CODE
 import org.fossify.calendar.helpers.EVENT_OCCURRENCE_TS
+import org.fossify.calendar.helpers.EVENT_ID
 import org.fossify.calendar.helpers.Formatter
 import org.fossify.calendar.helpers.Formatter.YEAR_PATTERN
 import org.fossify.calendar.helpers.MonthlyCalendarImpl
@@ -198,7 +199,10 @@ class MonthDayFragment : Fragment(), MonthlyCalendar, RefreshRecyclerViewListene
                 if (scrollToReminder && listItems.isNotEmpty()) {
                     val occurrence = requireArguments().getLong(EVENT_OCCURRENCE_TS)
                     val section = listItems.indexOfFirst { it is ListSectionDay && it.code == mDayCode }
-                    val row = listItems.indexOfFirst { it is ListEvent && it.startTS == occurrence }
+                    val targetId = requireArguments().getLong(EVENT_ID)
+                    val row = listItems.indexOfFirst {
+                        it is ListEvent && it.startTS == occurrence && (targetId == 0L || targetId == it.id)
+                    }
                     val target = if (section >= 0 && row <= section + 1) section else row
                     if (target >= 0) {
                         val manager = binding.monthDayEventsList.layoutManager as? LinearLayoutManager

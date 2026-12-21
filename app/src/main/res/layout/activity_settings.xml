@@ -73,16 +73,6 @@
                 <TextView android:id="@+id/schedule_icon_name" android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:textSize="15sp" android:paddingStart="9dp" android:textColor="@color/mo_hint" />
             </LinearLayout>
-            <LinearLayout android:id="@+id/mo_today_icon_row" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical"
-                android:paddingHorizontal="16dp" android:paddingVertical="9dp" android:focusable="true">
-                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-                    android:textSize="16sp" android:textColor="@color/mo_main" android:text="桌面日期图标" />
-                <include layout="@layout/mo_live_date" android:layout_width="34dp" android:layout_height="34dp" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:textSize="15sp" android:paddingStart="9dp" android:textColor="@color/mo_red"
-                    android:text="添加到桌面" />
-            </LinearLayout>
             <LinearLayout android:id="@+id/mo_lunar_row" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical"
                 android:paddingHorizontal="16dp" android:paddingVertical="9dp">

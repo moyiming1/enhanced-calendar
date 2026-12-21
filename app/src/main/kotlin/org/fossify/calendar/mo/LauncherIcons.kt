@@ -17,12 +17,27 @@ import androidx.appcompat.app.AlertDialog
 import org.fossify.calendar.R
 import org.fossify.calendar.activities.SplashActivity
 import org.fossify.calendar.databinding.ActivitySettingsBinding
+import java.time.LocalDate
 
 internal data class LauncherIcon(val suffix: String, val title: String, val image: Int) {
+    val isDate get() = suffix.startsWith("Date")
     fun component(ctx: Context) = ComponentName(ctx, SplashActivity::class.java.name + "." + suffix)
 }
 
 internal object LauncherIcons {
+    private const val DATE_CODE = "launcher_date"
+    private fun prefs(ctx: Context) = ctx.getSharedPreferences("mo_display", Context.MODE_PRIVATE)
+    private fun code(day: LocalDate) = day.monthValue * 100 + day.dayOfMonth
+    fun dynamic(ctx: Context) = prefs(ctx).getInt(DATE_CODE, 0) != 0
+
+    // Resolve the resource from the alias itself, including in resource-shrunk builds.
+    @Suppress("DEPRECATION")
+    fun dated(ctx: Context, date: LocalDate = LocalDate.now()): LauncherIcon {
+        val entry = LauncherIcon("Date" + code(date), "动态日期", 0)
+        val info = ctx.packageManager.getActivityInfo(entry.component(ctx), PackageManager.MATCH_DISABLED_COMPONENTS)
+        return entry.copy(image = info.iconResource)
+    }
+
     val original = LauncherIcon("Green", "原图标", R.mipmap.ic_launcher)
     val choices = listOf(
         LauncherIcon("ScheduleA", "A　朱红日签", R.mipmap.schedule_launcher_a),
@@ -45,11 +60,36 @@ internal object LauncherIcons {
 
     fun selected(ctx: Context): LauncherIcon {
         val enabled = active(ctx)
+        if (enabled.any { it.className.startsWith(SplashActivity::class.java.name + ".Date") }) return dated(ctx)
         return choices.firstOrNull { it.component(ctx) in enabled } ?: original
     }
 
+    @Synchronized
     fun apply(ctx: Context, icon: LauncherIcon) {
-        require(icon == original || icon in choices)
+        require(icon == original || icon in choices || icon.isDate && Build.VERSION.SDK_INT >= 33)
+        // Resolve again in case the chooser itself stayed open overnight.
+        val next = if (icon.isDate) dated(ctx) else icon
+        switchEntry(ctx, next)
+        prefs(ctx).edit().putInt(DATE_CODE, if (next.isDate) next.suffix.drop(4).toInt() else 0).apply()
+        AgendaWidget.armMidnight(ctx)
+    }
+
+    @Synchronized
+    fun reconcile(ctx: Context, verify: Boolean = false) {
+        val last = prefs(ctx).getInt(DATE_CODE, 0)
+        if (last == 0 || Build.VERSION.SDK_INT < 33) return
+        val today = LocalDate.now()
+        if (!verify && last == code(today)) return
+        try {
+            switchEntry(ctx, dated(ctx, today))
+            prefs(ctx).edit().putInt(DATE_CODE, code(today)).apply()
+        } catch (error: Exception) {
+            // Keep the existing launcher entry and the next scheduled midnight.
+            android.util.Log.w("CalendarIcon", "Date refresh failed", error)
+        }
+    }
+
+    private fun switchEntry(ctx: Context, icon: LauncherIcon) {
         val pm = ctx.packageManager
         val next = icon.component(ctx)
         val previous = active(ctx)
@@ -69,7 +109,6 @@ internal object LauncherIcons {
 
 internal fun Activity.setupLauncherIcons(binding: ActivitySettingsBinding) {
     val ctx = this
-    binding.moTodayIconRow.setOnClickListener { pinCalendarWidget(TodayIcon::class.java) }
     val current = LauncherIcons.selected(this)
     binding.scheduleIconImage.setImageResource(current.image)
     binding.scheduleIconName.text = current.title.substringAfter('　') + "  ›"
@@ -91,6 +130,36 @@ internal fun Activity.setupLauncherIcons(binding: ActivitySettingsBinding) {
                     if (chosen) setStroke(dp(2), getColor(R.color.mo_red))
                 }
             }
+        }
+        val dated = if (Build.VERSION.SDK_INT >= 33) LauncherIcons.dated(ctx) else null
+        if (dated != null) {
+            val card = LinearLayout(ctx).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(14), dp(12), dp(14), dp(12))
+                isFocusable = true
+                contentDescription = "动态日期"
+                addView(ImageView(ctx).apply { setImageResource(dated.image) },
+                    LinearLayout.LayoutParams(dp(60), dp(60)))
+                addView(LinearLayout(ctx).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(12), 0, 0, 0)
+                    addView(TextView(ctx).apply {
+                        text = "动态日期"
+                        textSize = 16f
+                        setTypeface(null, Typeface.BOLD)
+                        setTextColor(getColor(R.color.mo_main))
+                    })
+                    addView(TextView(ctx).apply {
+                        text = "每天零点更新应用图标"
+                        textSize = 13f
+                        setPadding(0, dp(4), 0, 0)
+                        setTextColor(getColor(R.color.mo_hint))
+                    })
+                })
+                setOnClickListener { select(dated) }
+            }
+            options[dated] = card
+            content.addView(card, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(5),dp(5),dp(5),dp(5)) })
         }
         for (pair in LauncherIcons.choices.chunked(2)) {
             val row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
@@ -120,7 +189,8 @@ internal fun Activity.setupLauncherIcons(binding: ActivitySettingsBinding) {
         }
         select(current)
         content.addView(TextView(ctx).apply {
-            text = "更换后桌面可能需要几秒钟刷新。"
+            text = if (dated == null) "更换后桌面可能需要几秒钟刷新。"
+                else "动态日期为试验功能。部分桌面可能延迟刷新，或移除原位置的图标。可在这里切回固定图标。"
             setTextColor(getColor(R.color.mo_hint))
             textSize = 13f
             setPadding(dp(6),dp(8),dp(6),0)

@@ -189,6 +189,7 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
     override fun onResume() {
         account.registerOnSharedPreferenceChangeListener(syncListener)
         super.onResume()
+        org.fossify.calendar.mo.LauncherIcons.reconcile(this)
         org.fossify.calendar.mo.SyncPlan.verify(this)
         org.fossify.calendar.mo.SyncWorker.request(this, foreground = true)
         if (org.fossify.calendar.mo.VoiceUpload.source(this) >= 0) org.fossify.calendar.jobs.PhoneChanges.signal(this, quick = true)
@@ -503,6 +504,8 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
     private fun checkIsOpenIntent(): Boolean {
         if (intent.action == OPEN_MONTH_AGENDA) {
             val occurrence = intent.getLongExtra(EVENT_OCCURRENCE_TS, 0L)
+            val targetId = intent.getLongExtra(EVENT_ID, 0L)
+            intent.removeExtra(EVENT_ID)
             intent.action = null
             intent.removeExtra(EVENT_OCCURRENCE_TS)
             if (binding.mainMenu.isSearchOpen) {
@@ -514,7 +517,7 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
             storeStateVariables()
             val reminder = occurrence.takeIf { it in 1L..253402214399L }
             config.storedView = MONTHLY_DAILY_VIEW
-            updateViewPager(reminder?.let { Formatter.getDayCodeFromTS(it) } ?: Formatter.getTodayCode(), reminder)
+            updateViewPager(reminder?.let { Formatter.getDayCodeFromTS(it) } ?: Formatter.getTodayCode(), reminder, targetId)
             return true
         }
 
@@ -752,10 +755,13 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
         updateViewPager(dayCode)
     }
 
-    private fun updateViewPager(dayCode: String? = null, reminder: Long? = null) {
+    private fun updateViewPager(dayCode: String? = null, reminder: Long? = null, targetId: Long = 0L) {
         val fragment = getFragmentsHolder()
         val bundle = Bundle()
-        if (reminder != null) bundle.putLong(EVENT_OCCURRENCE_TS, reminder)
+        if (reminder != null) {
+            bundle.putLong(EVENT_OCCURRENCE_TS, reminder)
+            bundle.putLong(EVENT_ID, targetId)
+        }
         val fixedDayCode = fixDayCode(dayCode)
 
         when (config.storedView) {

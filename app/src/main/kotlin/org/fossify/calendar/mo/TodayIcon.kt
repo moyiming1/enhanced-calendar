@@ -10,6 +10,7 @@ import androidx.core.app.NotificationCompat
 import org.fossify.calendar.R
 import org.fossify.calendar.activities.MainActivity
 import org.fossify.calendar.helpers.EVENT_OCCURRENCE_TS
+import org.fossify.calendar.helpers.EVENT_ID
 
 // An undated tap means "today" at tap time, even after a month or year boundary.
 internal const val OPEN_MONTH_AGENDA = "org.fossify.calendar.mo.OPEN_MONTH_AGENDA"
@@ -18,7 +19,10 @@ internal fun Context.monthAgendaTap(id: Long? = null, occurrence: Long? = null):
     val target = Intent(this, MainActivity::class.java).setAction(OPEN_MONTH_AGENDA)
     if (occurrence != null) target.putExtra(EVENT_OCCURRENCE_TS, occurrence)
     // Extras don't distinguish PendingIntents. Keep the widget and every reminder separate.
-    if (id != null) target.data = android.net.Uri.parse("calendar-reminder://local/$id")
+    if (id != null) {
+        target.putExtra(EVENT_ID, id)
+        target.data = android.net.Uri.parse("calendar-reminder://local/$id/$occurrence")
+    }
     return PendingIntent.getActivity(this, id?.toInt() ?: 0, target,
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 }

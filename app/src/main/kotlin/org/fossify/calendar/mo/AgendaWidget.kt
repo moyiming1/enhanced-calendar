@@ -15,6 +15,7 @@ import android.util.TypedValue
 import android.widget.RemoteViews
 import org.fossify.calendar.R
 import org.fossify.calendar.activities.EventActivity
+import org.fossify.calendar.activities.MainActivity
 import org.fossify.calendar.activities.SplashActivity
 import org.fossify.calendar.extensions.eventsHelper
 import org.fossify.calendar.extensions.config
@@ -72,6 +73,12 @@ open class AgendaWidget : AppWidgetProvider() {
             midnightAt = at
         }
 
+        // Share one midnight alarm between all desktop widgets and the optional
+        // launcher date. Keep it armed even when the last widget is removed.
+        internal fun armMidnight(ctx: Context) {
+            scheduleMidnight(ctx, LauncherIcons.dynamic(ctx) || ids(ctx).isNotEmpty())
+        }
+
         private fun ids(context: Context): IntArray {
             val manager = AppWidgetManager.getInstance(context)
             return manager.getAppWidgetIds(ComponentName(context, AgendaWidget::class.java)) +
@@ -94,9 +101,12 @@ open class AgendaWidget : AppWidgetProvider() {
         val ids = ids(app)
         val state = app.getSharedPreferences("mo_widget", Context.MODE_PRIVATE)
         val action = intent.action.orEmpty()
-        if (action == "mo.midnight" || action == Intent.ACTION_TIME_CHANGED || action == Intent.ACTION_TIMEZONE_CHANGED ||
-            action == Intent.ACTION_MY_PACKAGE_REPLACED || action == Intent.ACTION_BOOT_COMPLETED) midnightAt = 0L
-        scheduleMidnight(app, ids.isNotEmpty())
+        val reset = action == "mo.midnight" || action == Intent.ACTION_TIME_CHANGED ||
+            action == Intent.ACTION_TIMEZONE_CHANGED || action == Intent.ACTION_MY_PACKAGE_REPLACED ||
+            action == Intent.ACTION_BOOT_COMPLETED
+        if (reset) midnightAt = 0L
+        scheduleMidnight(app, ids.isNotEmpty() || LauncherIcons.dynamic(app))
+        LauncherIcons.reconcile(app, verify = reset)
         if (action.startsWith(SELECT)) {
             val id = intent.getIntExtra("id", 0)
             if (id !in ids) return
@@ -309,19 +319,19 @@ open class AgendaWidget : AppWidgetProvider() {
             }
             row.setTextViewText(R.id.mo_time, subtitle)
             row.setInt(R.id.mo_bar, "setBackgroundColor", e.color)
-            val item = Intent().putExtra(EVENT_ID, e.id!!).putExtra(EVENT_OCCURRENCE_TS, e.startTS).putExtra(IS_TASK, e.isTask())
             if (scrolling) {
-                row.setOnClickFillInIntent(R.id.mo_row, item)
+                row.setOnClickFillInIntent(R.id.mo_row, Intent()
+                    .putExtra(EVENT_OCCURRENCE_TS, e.startTS).putExtra(EVENT_ID, e.id!!))
                 scrollRows.add(row)
             } else {
-                row.setOnClickPendingIntent(R.id.mo_row, activity(item.setClass(ctx, SplashActivity::class.java),
-                    "event" + e.id + "_" + e.startTS))
+                row.setOnClickPendingIntent(R.id.mo_row, ctx.monthAgendaTap(e.id, e.startTS))
                 root.addView(R.id.mo_items, row)
             }
         }
         if (Build.VERSION.SDK_INT >= 31 && scrolling) {
-            val template = PendingIntent.getActivity(ctx, id, Intent(ctx, SplashActivity::class.java)
-                .setAction("mo.widget.event"), PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            val template = PendingIntent.getActivity(ctx, id, Intent(ctx, MainActivity::class.java)
+                .setAction(OPEN_MONTH_AGENDA).setData(android.net.Uri.parse("calendar-widget://agenda/$id")),
+                PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             root.setPendingIntentTemplate(R.id.mo_scroll, template)
             val data = RemoteViews.RemoteCollectionItems.Builder().setViewTypeCount(1)
             scrollRows.forEachIndexed { index, row -> data.addItem(index.toLong(), row) }

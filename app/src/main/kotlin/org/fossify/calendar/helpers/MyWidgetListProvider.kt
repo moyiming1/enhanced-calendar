@@ -74,7 +74,7 @@ class MyWidgetListProvider : AppWidgetProvider() {
                     views.setRemoteAdapter(R.id.widget_event_list, this)
                 }
 
-                val startActivityIntent = context.getLaunchIntent() ?: Intent(context, SplashActivity::class.java)
+                val startActivityIntent = Intent(context, SplashActivity::class.java).setAction("mo.widget.list")
                 val startActivityPendingIntent =
                     PendingIntent.getActivity(context, 0, startActivityIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
                 views.setPendingIntentTemplate(R.id.widget_event_list, startActivityPendingIntent)
@@ -115,7 +115,7 @@ class MyWidgetListProvider : AppWidgetProvider() {
     }
 
     private fun launchCalenderInDefaultView(context: Context) {
-        (context.getLaunchIntent() ?: Intent(context, SplashActivity::class.java)).apply {
+        Intent(context, SplashActivity::class.java).apply {
             putExtra(DAY_CODE, Formatter.getDayCodeFromDateTime(DateTime()))
             putExtra(VIEW_TO_OPEN, context.config.listWidgetViewToOpen)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

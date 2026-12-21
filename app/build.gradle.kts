@@ -1,3 +1,4 @@
+import java.time.Month
 import com.android.build.api.instrumentation.AsmClassVisitorFactory
 import com.android.build.api.instrumentation.ClassContext
 import com.android.build.api.instrumentation.ClassData
@@ -195,4 +196,92 @@ abstract class MoCalendarStartup : AsmClassVisitorFactory<InstrumentationParamet
 
 androidComponents.onVariants { variant ->
     variant.instrumentation.transformClassesWith(MoCalendarStartup::class.java, InstrumentationScope.ALL) {}
+}
+
+// Activity aliases have to be declared at build time. Share the 12 month
+// and 31 day vectors between all valid dates, including Feb 29.
+abstract class CalendarIcons : DefaultTask() {
+    @get:OutputDirectory abstract val icons: DirectoryProperty
+    @get:OutputFile abstract val aliases: RegularFileProperty
+
+    @TaskAction fun generate() {
+        val ns = "http://schemas.android.com/apk/res/android"
+        val root = icons.get().asFile
+        val layers = root.resolve("drawable").apply { mkdirs() }
+        val launchers = root.resolve("mipmap-anydpi-v26").apply { mkdirs() }
+        // Original single-stroke numerals on a 16 x 26 grid.
+        val paths = listOf(
+            "M8 0 C2 0 0 5 0 13 S2 26 8 26 S16 21 16 13 S14 0 8 0Z",
+            "M2 5 L9 0 V26",
+            "M0 7 C1 -3 16 -2 16 7 C16 12 11 16 0 26 H16",
+            "M0.5 6 C1 -2 15 -2 15 6 C15 10 12 12.5 7 12.5 C13 12.5 16 15 16 19 C16 28 1 28 0 20",
+            "M13 26 V0 H11.8 L-0.4 17 V18 H17",
+            "M15 0 H2 L1 12 C7 6 16 10 16 17.5 C16 28 2 29 0 20",
+            "M15 4 C12 -2 0 -4 0 14 C0 30 16 29 16 17.8 C16 8 2 7 0.3 17",
+            "M0 0 H16 V1 L5 26",
+            "M8 12 C-1 12 -1 -0.2 8 -0.2 C17 -0.2 17 12 8 12 C-3 12 -3 26 8 26 C19 26 19 12 8 12Z",
+            "M1 22 C4 28 16 30 16 12 C16 -4 0 -3 0 8.2 C0 18 14 19 15.7 9",
+            "M-3 26 Q1 21 1 14 V0 H20 V24 Q20 26 15 25.5 M1 8 H20 M1 16 H20"
+        )
+        fun layer(value: Int, month: Boolean) {
+            val parts = value.toString().map { it.digitToInt() } + if (month) listOf(10) else emptyList()
+            val scale = if (month) 0.37 else 1.06
+            val width = if (month) 4.2 else 2.9
+            val spacing = if (month) 23.0 else 22.6
+            val top = if (month) 30 else 47
+            val left = 54 - (8 + (parts.size - 1) * spacing / 2 + (if (month) 1 else 0)) * scale
+            val color = if (month) "mo_paper_red" else "mo_main"
+            val kind = if (month) "month" else "day"
+            layers.resolve("mo_${kind}_$value.xml").writeText(buildString {
+                appendLine("""<vector xmlns:android="$ns" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">""")
+                parts.forEachIndexed { i, digit ->
+                    val x = left + i * scale * spacing
+                    appendLine("""<group android:translateX="$x" android:translateY="$top" android:scaleX="$scale" android:scaleY="$scale">""")
+                    appendLine("""<path android:strokeColor="@color/$color" android:strokeWidth="$width" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="${paths[digit]}"/></group>""")
+                }
+                appendLine("</vector>")
+            })
+        }
+        (1..12).forEach { layer(it, true) }
+        (1..31).forEach { layer(it, false) }
+        val target = "org.fossify.calendar.activities.SplashActivity"
+        aliases.get().asFile.apply {
+            parentFile.mkdirs()
+            writeText(buildString {
+                appendLine("""<manifest xmlns:android="$ns"><application><activity android:name="$target"/>""")
+                for (month in Month.values()) for (day in 1..month.maxLength()) {
+                    val code = month.value * 100 + day
+                    val name = "mo_date_$code"
+                    val face = """<layer-list><item android:drawable="@drawable/mo_month_${month.value}"/><item android:drawable="@drawable/mo_day_$day"/></layer-list>"""
+                    launchers.resolve("$name.xml").writeText("""
+                        <adaptive-icon xmlns:android="$ns">
+                            <background android:drawable="@color/mo_paper_top" />
+                            <foreground>$face</foreground>
+                            <monochrome>$face</monochrome>
+                        </adaptive-icon>
+                    """.trimIndent())
+                    appendLine("""
+                        <activity-alias android:name="$target.Date$code" android:enabled="false" android:exported="true"
+                            android:targetActivity="$target" android:icon="@mipmap/$name" android:roundIcon="@mipmap/$name">
+                            <intent-filter>
+                                <action android:name="android.intent.action.MAIN"/>
+                                <category android:name="android.intent.category.LAUNCHER"/>
+                                <category android:name="android.intent.category.APP_CALENDAR"/>
+                            </intent-filter>
+                        </activity-alias>
+                    """.trimIndent())
+                }
+                appendLine("</application></manifest>")
+            })
+        }
+    }
+}
+
+val dateIcons = tasks.register<CalendarIcons>("generateCalendarIcons") {
+    icons.set(layout.buildDirectory.dir("generated/calendarIcons/res"))
+    aliases.set(layout.buildDirectory.file("generated/calendarIcons/AndroidManifest.xml"))
+}
+androidComponents.onVariants { variant ->
+    variant.sources.res?.addGeneratedSourceDirectory(dateIcons, CalendarIcons::icons)
+    variant.sources.manifests.addGeneratedManifestFile(dateIcons, CalendarIcons::aliases)
 }

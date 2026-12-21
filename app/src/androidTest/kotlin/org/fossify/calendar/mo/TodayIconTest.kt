@@ -46,6 +46,7 @@ class TodayIconTest {
         val tap = ctx.monthAgendaTap(event.id, event.startTS)
         assertNotEquals(ctx.monthAgendaTap(), tap)
         assertNotEquals(ctx.monthAgendaTap(884202L, event.startTS), tap)
+        assertNotEquals(ctx.monthAgendaTap(event.id, event.startTS + 86400), tap)
         val notification = ctx.getNotification(tap, event, "地点未公开")!!
         assertEquals(R.drawable.ic_calendar_vector, notification.smallIcon.resId)
         assertEquals(Notification.CATEGORY_EVENT, notification.category)
