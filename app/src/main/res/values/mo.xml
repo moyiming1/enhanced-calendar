@@ -1,4 +1,10 @@
 <resources>
+    <color name="mo_paper_top">#FFFFFF</color>
+    <color name="mo_paper_bottom">#F2F3F7</color>
+    <color name="mo_paper_edge">#22000000</color>
+    <color name="mo_paper_red">#E42333</color>
+    <string name="mo_today_icon" translatable="false">今日图标</string>
+    <string name="mo_date_open" translatable="false">打开今天的月历和日程</string>
     <dimen name="mo_footer_height">52dp</dimen>
     <dimen name="mo_head_height">50dp</dimen>
     <color name="mo_background">#FFFFFF</color>

@@ -62,6 +62,13 @@
 
         <activity android:name=".mo.AccountActivity" android:exported="false"
             android:theme="@style/AppTheme" />
+        <receiver android:name=".mo.TodayIcon" android:exported="false"
+            android:label="@string/mo_today_icon">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/mo_date_widget" />
+        </receiver>
         <receiver android:name=".mo.CompactAgendaWidget" android:exported="false"
             android:label="@string/app_launcher_name">
             <intent-filter>

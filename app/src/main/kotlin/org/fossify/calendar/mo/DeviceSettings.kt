@@ -18,20 +18,27 @@ import org.fossify.calendar.databinding.ActivitySettingsBinding
 
 fun Activity.pinAgenda() {
     AlertDialog.Builder(this, R.style.MoPhoneDialog)
-        .setItems(arrayOf("4×2", "4×3")) { _, index -> pinAgenda(index == 0) }
+        .setItems(arrayOf("4×2", "4×3", "1×1　今日图标")) { _, index ->
+            pinCalendarWidget(when (index) {
+                0 -> CompactAgendaWidget::class.java
+                1 -> AgendaWidget::class.java
+                else -> TodayIcon::class.java
+            })
+        }
         .setNegativeButton("取消", null).showPhoneDialog("选择桌面组件尺寸")
 }
 
-private fun Activity.pinAgenda(compact: Boolean) {
+internal fun Activity.pinCalendarWidget(provider: Class<out android.appwidget.AppWidgetProvider>) {
     val manager = AppWidgetManager.getInstance(this)
     val accepted = runCatching {
         manager.isRequestPinAppWidgetSupported &&
-            manager.requestPinAppWidget(ComponentName(this, if (compact) CompactAgendaWidget::class.java else AgendaWidget::class.java), null, null)
+            manager.requestPinAppWidget(ComponentName(this, provider), null, null)
     }.getOrDefault(false)
     if (!accepted) {
+        val choice = if (provider == TodayIcon::class.java) "1×1「今日图标」" else "4×2或4×3组件"
         androidx.appcompat.app.AlertDialog.Builder(this)
             .setTitle("在桌面添加日历")
-            .setMessage("当前桌面未接受直接添加请求。请返回桌面，双指捏合或长按空白处，在小组件、卡片或插件列表中选择日程日历的4×2或4×3组件。")
+            .setMessage("当前桌面未接受直接添加请求。请返回桌面，双指捏合或长按空白处，在小组件、卡片或插件列表中选择日程日历的$choice。")
             .setPositiveButton("知道了", null).show()
     }
 }

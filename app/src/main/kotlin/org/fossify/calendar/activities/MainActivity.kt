@@ -13,6 +13,7 @@ import androidx.fragment.app.FragmentManager
 import org.fossify.calendar.R
 import org.fossify.calendar.adapters.EventListAdapter
 import org.fossify.calendar.adapters.QuickFilterCalendarAdapter
+import org.fossify.calendar.mo.OPEN_MONTH_AGENDA
 import org.fossify.calendar.mo.account
 import org.fossify.calendar.mo.hasCloudAccounts
 import org.fossify.calendar.mo.choiceSheet
@@ -500,6 +501,23 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
     }
 
     private fun checkIsOpenIntent(): Boolean {
+        if (intent.action == OPEN_MONTH_AGENDA) {
+            val occurrence = intent.getLongExtra(EVENT_OCCURRENCE_TS, 0L)
+            intent.action = null
+            intent.removeExtra(EVENT_OCCURRENCE_TS)
+            if (binding.mainMenu.isSearchOpen) {
+                closeSearch()
+                hideKeyboard()
+            }
+            // A warm activity can still have yesterday's state. Do not let onResume
+            // reset the explicitly selected occurrence to today after midnight.
+            storeStateVariables()
+            val reminder = occurrence.takeIf { it in 1L..253402214399L }
+            config.storedView = MONTHLY_DAILY_VIEW
+            updateViewPager(reminder?.let { Formatter.getDayCodeFromTS(it) } ?: Formatter.getTodayCode(), reminder)
+            return true
+        }
+
         val dayCodeToOpen = intent.getStringExtra(DAY_CODE) ?: ""
         val viewToOpen = intent.getIntExtra(VIEW_TO_OPEN, DAILY_VIEW)
         intent.removeExtra(VIEW_TO_OPEN)
@@ -734,9 +752,10 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
         updateViewPager(dayCode)
     }
 
-    private fun updateViewPager(dayCode: String? = null) {
+    private fun updateViewPager(dayCode: String? = null, reminder: Long? = null) {
         val fragment = getFragmentsHolder()
         val bundle = Bundle()
+        if (reminder != null) bundle.putLong(EVENT_OCCURRENCE_TS, reminder)
         val fixedDayCode = fixDayCode(dayCode)
 
         when (config.storedView) {

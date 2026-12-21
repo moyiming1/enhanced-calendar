@@ -69,6 +69,7 @@ internal object LauncherIcons {
 
 internal fun Activity.setupLauncherIcons(binding: ActivitySettingsBinding) {
     val ctx = this
+    binding.moTodayIconRow.setOnClickListener { pinCalendarWidget(TodayIcon::class.java) }
     val current = LauncherIcons.selected(this)
     binding.scheduleIconImage.setImageResource(current.image)
     binding.scheduleIconName.text = current.title.substringAfter('　') + "  ›"

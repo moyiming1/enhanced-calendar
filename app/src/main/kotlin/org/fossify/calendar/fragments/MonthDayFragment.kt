@@ -7,6 +7,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
+import androidx.recyclerview.widget.LinearLayoutManager
 import org.fossify.calendar.activities.MainActivity
 import org.fossify.calendar.activities.SimpleActivity
 import org.fossify.calendar.adapters.EventListAdapter
@@ -14,6 +15,7 @@ import org.fossify.calendar.databinding.FragmentMonthDayBinding
 import org.fossify.calendar.extensions.*
 import org.fossify.calendar.helpers.Config
 import org.fossify.calendar.helpers.DAY_CODE
+import org.fossify.calendar.helpers.EVENT_OCCURRENCE_TS
 import org.fossify.calendar.helpers.Formatter
 import org.fossify.calendar.helpers.Formatter.YEAR_PATTERN
 import org.fossify.calendar.helpers.MonthlyCalendarImpl
@@ -22,6 +24,7 @@ import org.fossify.calendar.interfaces.NavigationListener
 import org.fossify.calendar.models.DayMonthly
 import org.fossify.calendar.models.Event
 import org.fossify.calendar.models.ListEvent
+import org.fossify.calendar.models.ListSectionDay
 import org.fossify.commons.extensions.areSystemAnimationsEnabled
 import org.fossify.commons.extensions.beVisibleIf
 import org.fossify.commons.extensions.getProperTextColor
@@ -32,6 +35,8 @@ class MonthDayFragment : Fragment(), MonthlyCalendar, RefreshRecyclerViewListene
     private var mShowWeekNumbers = false
     private var mDayCode = ""
     private var mSelectedDayCode = ""
+    private var monthAgenda = false
+    private var scrollToReminder = false
     private var mPackageName = ""
     private var mLastHash = 0L
     private var mCalendar: MonthlyCalendarImpl? = null
@@ -51,6 +56,8 @@ class MonthDayFragment : Fragment(), MonthlyCalendar, RefreshRecyclerViewListene
 
         val shownMonthDateTime = Formatter.getDateTimeFromCode(mDayCode)
         mSelectedDayCode = savedInstanceState?.getString("selection") ?: mDayCode
+        monthAgenda = savedInstanceState?.getBoolean("monthAgenda") ?: requireArguments().containsKey(EVENT_OCCURRENCE_TS)
+        scrollToReminder = monthAgenda && savedInstanceState == null
         binding.moMonthTitle.text = shownMonthDateTime.monthOfYear.toString() + "月"
         binding.moMonthTitle.setOnClickListener { (activity as? MainActivity)?.showGoToDateDialog() }
         binding.monthDaySelectedDayLabel.apply {
@@ -70,6 +77,7 @@ class MonthDayFragment : Fragment(), MonthlyCalendar, RefreshRecyclerViewListene
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString("selection", mSelectedDayCode)
+        outState.putBoolean("monthAgenda", monthAgenda)
     }
 
     override fun onPause() {
@@ -120,6 +128,8 @@ class MonthDayFragment : Fragment(), MonthlyCalendar, RefreshRecyclerViewListene
                 }
                 binding.monthDayViewWrapper.selectedCode = it.code
                 mSelectedDayCode = it.code
+                monthAgenda = false
+                scrollToReminder = false
                 updateVisibleEvents()
             }
         }
@@ -132,21 +142,27 @@ class MonthDayFragment : Fragment(), MonthlyCalendar, RefreshRecyclerViewListene
             return
         }
 
+        // Keep the grid highlight while showing the reminder's whole month below it.
+        val grouped = monthAgenda || mSelectedDayCode.isEmpty()
+        val selected = Formatter.getDateTimeFromCode(mSelectedDayCode.ifEmpty { mDayCode }).toLocalDate()
+        val from = if (grouped) selected.withDayOfMonth(1) else selected
+        val until = if (grouped) from.plusMonths(1) else from.plusDays(1)
         val filtered = mListEvents.filter {
-            if (mSelectedDayCode.isEmpty()) {
-                val shownMonthDateTime = Formatter.getDateTimeFromCode(mDayCode)
-                val startDateTime = Formatter.getDateTimeFromTS(it.startTS)
-                shownMonthDateTime.year == startDateTime.year && shownMonthDateTime.monthOfYear == startDateTime.monthOfYear
-            } else {
-                val selectionDate = Formatter.getDateTimeFromCode(mSelectedDayCode).toLocalDate()
-                val startDate = Formatter.getDateFromTS(it.startTS)
-                val endDate = Formatter.getDateFromTS(if (!it.getIsAllDay() && it.endTS > it.startTS) it.endTS - 1 else it.endTS)
-                selectionDate in startDate..endDate
-            }
+            val end = if (!it.getIsAllDay() && it.endTS > it.startTS) it.endTS - 1 else it.endTS
+            Formatter.getDateFromTS(it.startTS) < until && Formatter.getDateFromTS(end) >= from
         }
 
-        val listItems = requireActivity().getEventListItems(filtered, mSelectedDayCode.isEmpty(), false)
-        if (mSelectedDayCode.isNotEmpty()) {
+        val listItems = requireActivity().getEventListItems(filtered, grouped, false)
+        if (grouped) {
+            binding.monthDaySelectedDayLabel.text = "${selected.monthOfYear}月日程"
+            binding.monthDayLunar.visibility = View.GONE
+            listItems.forEachIndexed { index, item ->
+                if (item is ListSectionDay) {
+                    val day = Formatter.getDateTimeFromCode(item.code)
+                    listItems[index] = item.copy(title = day.toString("M月d日  EEEE", java.util.Locale.CHINA))
+                }
+            }
+        } else {
             val d = Formatter.getDateTimeFromCode(mSelectedDayCode)
             val info = org.fossify.calendar.mo.ChineseDates.get(requireContext(), mSelectedDayCode)
             val lunar = org.fossify.calendar.mo.ChineseDates.showLunar(requireContext())
@@ -178,6 +194,17 @@ class MonthDayFragment : Fragment(), MonthlyCalendar, RefreshRecyclerViewListene
                     }
                 } else {
                     (currAdapter as EventListAdapter).updateListItems(listItems)
+                }
+                if (scrollToReminder && listItems.isNotEmpty()) {
+                    val occurrence = requireArguments().getLong(EVENT_OCCURRENCE_TS)
+                    val section = listItems.indexOfFirst { it is ListSectionDay && it.code == mDayCode }
+                    val row = listItems.indexOfFirst { it is ListEvent && it.startTS == occurrence }
+                    val target = if (section >= 0 && row <= section + 1) section else row
+                    if (target >= 0) {
+                        val manager = binding.monthDayEventsList.layoutManager as? LinearLayoutManager
+                        manager?.scrollToPositionWithOffset(target, 0)
+                        scrollToReminder = false
+                    }
                 }
                 updateCalendar()
             }

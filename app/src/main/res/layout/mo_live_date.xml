@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The host owns both clocks. No cached dates, network work or midnight job. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="56dp" android:layout_height="56dp"
+    android:orientation="vertical" android:gravity="center"
+    android:background="@drawable/mo_date_paper"
+    android:paddingHorizontal="2dp" android:paddingTop="3dp" android:paddingBottom="2dp">
+    <TextClock android:id="@+id/live_month"
+        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="31"
+        android:format12Hour="M月" android:format24Hour="M月"
+        android:fontFamily="sans-serif-medium" android:textColor="@color/mo_paper_red"
+        android:gravity="center" android:includeFontPadding="false" android:maxLines="1"
+        android:autoSizeTextType="uniform" android:autoSizeMinTextSize="6dp"
+        android:autoSizeMaxTextSize="14dp" android:autoSizeStepGranularity="0.5dp" />
+    <TextClock android:id="@+id/live_day"
+        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="69"
+        android:format12Hour="d" android:format24Hour="d"
+        android:fontFamily="sans-serif" android:letterSpacing="-0.045"
+        android:gravity="center" android:textColor="@color/mo_main"
+        android:includeFontPadding="false" android:maxLines="1"
+        android:autoSizeTextType="uniform" android:autoSizeMinTextSize="12dp"
+        android:autoSizeMaxTextSize="36dp" android:autoSizeStepGranularity="0.5dp" />
+</LinearLayout>

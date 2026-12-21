@@ -74,6 +74,8 @@ import org.fossify.calendar.interfaces.EventsDao
 import org.fossify.calendar.interfaces.TasksDao
 import org.fossify.calendar.interfaces.WidgetsDao
 import org.fossify.calendar.models.DayMonthly
+import org.fossify.calendar.mo.liveDate
+import org.fossify.calendar.mo.monthAgendaTap
 import org.fossify.calendar.models.Event
 import org.fossify.calendar.models.ListEvent
 import org.fossify.calendar.models.ListItem
@@ -121,7 +123,6 @@ import org.fossify.commons.helpers.isSPlus
 import org.joda.time.DateTime
 import org.joda.time.DateTimeConstants
 import org.joda.time.Days
-import org.joda.time.LocalDate
 import java.io.File
 import java.io.FileOutputStream
 import java.util.Calendar
@@ -468,16 +469,16 @@ fun Context.notifyEvent(originalEvent: Event) {
         }
     }
 
-    val pendingIntent = getPendingIntent(applicationContext, event)
+    val pendingIntent = applicationContext.monthAgendaTap(event.id!!, event.startTS)
     val startTime = Formatter.getTimeFromTS(applicationContext, event.startTS)
     val endTime = Formatter.getTimeFromTS(applicationContext, event.endTS)
     val startDate = Formatter.getDateFromTS(event.startTS)
 
-    val displayedStartDate = when (startDate) {
-        LocalDate.now() -> ""
-        LocalDate.now().plusDays(1) -> getString(org.fossify.commons.R.string.tomorrow)
-        else -> "${Formatter.getDateFromCode(this, Formatter.getDayCodeFromTS(event.startTS))},"
-    }
+    // A notification can outlive midnight. A relative label would go stale
+    // even though the system is still updating the live date alongside it.
+    val locale = resources.configuration.locales[0]
+    val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "MMMd")
+    val displayedStartDate = startDate.toString(pattern, locale)
 
     val timeRange = if (event.getIsAllDay()) getString(R.string.all_day) else getFormattedEventTime(
         startTime,
@@ -571,7 +572,7 @@ fun Context.getNotification(
         .setContentTitle(contentTitle)
         .setContentText(contentText)
         .setSmallIcon(R.drawable.ic_calendar_vector)
-        .setStyle(NotificationCompat.BigTextStyle().bigText(contentText))
+        .liveDate(this, contentTitle, contentText)
         .setContentIntent(pendingIntent)
         .setPriority(NotificationCompat.PRIORITY_MAX)
         .setDefaults(Notification.DEFAULT_LIGHTS)
@@ -614,19 +615,6 @@ fun Context.getNotification(
 
 private fun getFormattedEventTime(startTime: String, endTime: String) =
     if (startTime == endTime) startTime else "$startTime \u2013 $endTime"
-
-private fun getPendingIntent(context: Context, event: Event): PendingIntent {
-    val activityClass = getActivityToOpen(event.isTask())
-    val intent = Intent(context, activityClass)
-    intent.putExtra(EVENT_ID, event.id)
-    intent.putExtra(EVENT_OCCURRENCE_TS, event.startTS)
-    return PendingIntent.getActivity(
-        context,
-        event.id!!.toInt(),
-        intent,
-        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-    )
-}
 
 private fun getSnoozePendingIntent(context: Context, event: Event): PendingIntent {
     val snoozeClass =

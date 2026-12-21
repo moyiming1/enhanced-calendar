@@ -1,4 +1,8 @@
 <resources>
+    <color name="mo_paper_top">#27282D</color>
+    <color name="mo_paper_bottom">#111216</color>
+    <color name="mo_paper_edge">#35FFFFFF</color>
+    <color name="mo_paper_red">#FF535A</color>
     <color name="mo_background">#000000</color>
     <color name="mo_page">#000000</color>
     <color name="mo_card_surface">#1C1C1E</color>

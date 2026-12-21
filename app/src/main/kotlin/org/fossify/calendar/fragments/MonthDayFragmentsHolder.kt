@@ -13,6 +13,7 @@ import org.fossify.calendar.adapters.MyMonthDayPagerAdapter
 import org.fossify.calendar.databinding.FragmentMonthsDaysHolderBinding
 import org.fossify.calendar.extensions.getMonthCode
 import org.fossify.calendar.helpers.DAY_CODE
+import org.fossify.calendar.helpers.EVENT_OCCURRENCE_TS
 import org.fossify.calendar.helpers.Formatter
 import org.fossify.calendar.helpers.MONTHLY_DAILY_VIEW
 import org.fossify.calendar.interfaces.NavigationListener
@@ -51,7 +52,9 @@ class MonthDayFragmentsHolder : MyFragmentHolder(), NavigationListener {
 
     private fun setupFragment() {
         val codes = getMonths(currentDayCode)
-        val monthlyDailyAdapter = MyMonthDayPagerAdapter(requireActivity().supportFragmentManager, codes, this)
+        val monthlyDailyAdapter = MyMonthDayPagerAdapter(
+            requireActivity().supportFragmentManager, codes, this, requireArguments().getLong(EVENT_OCCURRENCE_TS)
+        )
         defaultMonthlyPage = codes.size / 2
 
         viewPager.apply {
