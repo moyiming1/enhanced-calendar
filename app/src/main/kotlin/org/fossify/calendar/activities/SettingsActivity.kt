@@ -162,6 +162,7 @@ class SettingsActivity : SimpleActivity() {
         setContentView(binding.root)
 
         setupEdgeToEdge(padBottomSystem = listOf(binding.settingsNestedScrollview))
+        setupAppUpdate(binding)
     }
 
     override fun onResume() {
@@ -174,6 +175,7 @@ class SettingsActivity : SimpleActivity() {
         setupCustomizeColors()
         setupChineseCalendar(binding)
         setupLauncherIcons(binding)
+        setupNotificationIcons(binding)
         setupCustomizeNotifications()
         setupUseEnglish()
         setupLanguage()

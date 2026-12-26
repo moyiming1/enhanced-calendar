@@ -9,7 +9,6 @@ import android.os.SystemClock
 import android.widget.FrameLayout
 import android.widget.RemoteViews
 import android.widget.TextClock
-import android.widget.TextView
 import androidx.core.view.descendants
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -53,27 +52,25 @@ class TodayIconTest {
         assertTrue(notification.actions.isNotEmpty())
         assertEquals(tap, notification.contentIntent)
         runner.runOnMainSync {
-            fun verify(views: RemoteViews, masked: Boolean? = null) {
-                val face = views.apply(ctx, FrameLayout(ctx))
-                val month = face.findViewById<TextClock>(R.id.live_month)
-                val day = face.findViewById<TextClock>(R.id.live_day)
-                assertNull(month.timeZone)
-                assertNull(day.timeZone)
-                assertEquals("M月", month.format12Hour.toString())
-                assertEquals(month.format12Hour, month.format24Hour)
-                assertEquals("d", day.format24Hour.toString())
-                assertEquals(day.format12Hour, day.format24Hour)
-                if (masked != null) {
-                    val title = face.findViewById<TextView>(R.id.reminder_title).text.toString()
-                    val body = face.findViewById<TextView>(R.id.reminder_details).text.toString()
-                    assertEquals(!masked, title.contains(event.title))
-                    assertEquals(!masked, body.contains("地点未公开"))
-                }
-            }
-            verify(RemoteViews(ctx.packageName, info.initialLayout))
-            for (n in listOf(notification, notification.publicVersion)) {
-                for (card in listOf(n.contentView, n.bigContentView, n.headsUpContentView))
-                    verify(card, n !== notification)
+            val face = RemoteViews(ctx.packageName, info.initialLayout).apply(ctx, FrameLayout(ctx))
+            val month = face.findViewById<TextClock>(R.id.live_month)
+            val day = face.findViewById<TextClock>(R.id.live_day)
+            assertNull(month.timeZone)
+            assertNull(day.timeZone)
+            assertEquals("M月", month.format12Hour.toString())
+            assertEquals(month.format12Hour, month.format24Hour)
+            assertEquals("d", day.format24Hour.toString())
+            assertEquals(day.format12Hour, day.format24Hour)
+        }
+        for (n in listOf(notification, notification.publicVersion)) {
+            assertEquals(notification.smallIcon.resId, n.smallIcon.resId)
+            assertNull(n.getLargeIcon())
+            assertNull(n.contentView)
+            assertNull(n.bigContentView)
+            assertNull(n.headsUpContentView)
+            assertEquals(n === notification, n.extras.getCharSequence(Notification.EXTRA_TITLE).toString().contains(event.title))
+            for (key in listOf(Notification.EXTRA_TEXT, Notification.EXTRA_BIG_TEXT)) {
+                assertEquals(n === notification, n.extras.getCharSequence(key).toString().contains("地点未公开"))
             }
         }
     }

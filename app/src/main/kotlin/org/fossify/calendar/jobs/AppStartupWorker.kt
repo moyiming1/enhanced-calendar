@@ -12,6 +12,7 @@ import androidx.work.OutOfQuotaPolicy
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import org.fossify.calendar.R
+import org.fossify.calendar.mo.calendarIcon
 import org.fossify.calendar.extensions.checkAndBackupEventsOnBoot
 import org.fossify.calendar.extensions.recheckCalDAVCalendars
 import org.fossify.calendar.extensions.scheduleAllEvents
@@ -53,7 +54,7 @@ class AppStartupWorker(
         }
 
         val notification = NotificationCompat.Builder(applicationContext, channelId)
-            .setSmallIcon(R.drawable.ic_calendar_vector)
+            .calendarIcon(applicationContext)
             .setContentTitle(applicationContext.getString(R.string.app_name))
             .setOngoing(true)
             .build()

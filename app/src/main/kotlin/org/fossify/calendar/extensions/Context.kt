@@ -74,7 +74,7 @@ import org.fossify.calendar.interfaces.EventsDao
 import org.fossify.calendar.interfaces.TasksDao
 import org.fossify.calendar.interfaces.WidgetsDao
 import org.fossify.calendar.models.DayMonthly
-import org.fossify.calendar.mo.liveDate
+import org.fossify.calendar.mo.calendarIcon
 import org.fossify.calendar.mo.monthAgendaTap
 import org.fossify.calendar.models.Event
 import org.fossify.calendar.models.ListEvent
@@ -474,8 +474,7 @@ fun Context.notifyEvent(originalEvent: Event) {
     val endTime = Formatter.getTimeFromTS(applicationContext, event.endTS)
     val startDate = Formatter.getDateFromTS(event.startTS)
 
-    // A notification can outlive midnight. A relative label would go stale
-    // even though the system is still updating the live date alongside it.
+    // Keep the event's own date absolute across midnight.
     val locale = resources.configuration.locales[0]
     val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "MMMd")
     val displayedStartDate = startDate.toString(pattern, locale)
@@ -488,11 +487,10 @@ fun Context.notifyEvent(originalEvent: Event) {
     val content = "$displayedStartDate $timeRange $descriptionOrLocation".trim()
     ensureBackgroundThread {
         if (event.isTask()) eventsHelper.updateIsTaskCompleted(event)
-        val notification = getNotification(pendingIntent, event, content)
         val notificationManager =
             getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         try {
-            if (notification != null) {
+            getNotification(pendingIntent, event, content)?.let { notification ->
                 notificationManager.notify(event.id!!.toInt(), notification)
             }
         } catch (e: Exception) {
@@ -512,7 +510,7 @@ fun Context.getUsageAttributeForStreamType(): Int {
 }
 
 @SuppressLint("NewApi")
-fun Context.getNotification(
+internal fun Context.getNotification(
     pendingIntent: PendingIntent,
     event: Event,
     content: String,
@@ -571,8 +569,8 @@ fun Context.getNotification(
     val builder = NotificationCompat.Builder(this, channelId)
         .setContentTitle(contentTitle)
         .setContentText(contentText)
-        .setSmallIcon(R.drawable.ic_calendar_vector)
-        .liveDate(this, contentTitle, contentText)
+        .calendarIcon(this)
+        .setStyle(NotificationCompat.BigTextStyle().bigText(contentText))
         .setContentIntent(pendingIntent)
         .setPriority(NotificationCompat.PRIORITY_MAX)
         .setDefaults(Notification.DEFAULT_LIGHTS)

@@ -6,7 +6,6 @@ import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
-import androidx.core.app.NotificationCompat
 import org.fossify.calendar.R
 import org.fossify.calendar.activities.MainActivity
 import org.fossify.calendar.helpers.EVENT_OCCURRENCE_TS
@@ -33,20 +32,4 @@ class TodayIcon : AppWidgetProvider() {
         views.setOnClickPendingIntent(R.id.date_launcher, context.monthAgendaTap())
         manager.updateAppWidget(ids, views)
     }
-}
-
-internal fun NotificationCompat.Builder.liveDate(context: Context, title: String, details: String): NotificationCompat.Builder {
-    fun card(expanded: Boolean) = RemoteViews(context.packageName, R.layout.mo_reminder).apply {
-        setTextViewText(R.id.reminder_title, title)
-        setTextViewText(R.id.reminder_details, details)
-        if (expanded) {
-            setInt(R.id.reminder_title, "setMaxLines", 2)
-            setInt(R.id.reminder_details, "setMaxLines", 7)
-        }
-    }
-    return setColor(context.getColor(R.color.mo_red))
-        .setStyle(NotificationCompat.DecoratedCustomViewStyle())
-        .setCustomContentView(card(false))
-        .setCustomHeadsUpContentView(card(false))
-        .setCustomBigContentView(card(true))
 }

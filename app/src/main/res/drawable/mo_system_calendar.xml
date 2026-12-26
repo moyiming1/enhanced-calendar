@@ -1,0 +1,35 @@
+<!-- Undated package icon for system surfaces that use the application artwork. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="@color/mo_icon_edge" android:pathData="M0,42H108V45H0Z"/>
+    <path android:fillColor="@color/mo_icon_shadow" android:pathData="M0,40H108V43.5H0Z"/>
+    <path android:pathData="M0,0H108V42.25H0Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="26" android:startY="12" android:endX="80" android:endY="45"
+                android:startColor="@color/mo_icon_sky" android:endColor="@color/mo_icon_blue"/>
+        </aapt:attr>
+    </path>
+    <!-- Binding sockets and rounded porcelain loops -->
+    <path android:fillColor="#66043366" android:pathData="
+        M34.5,34.25a4.5,4.5 0,1 0,9 0a4.5,4.5 0,1 0,-9 0
+        M49.5,34.25a4.5,4.5 0,1 0,9 0a4.5,4.5 0,1 0,-9 0
+        M64.5,34.25a4.5,4.5 0,1 0,9 0a4.5,4.5 0,1 0,-9 0"/>
+    <path android:strokeColor="#34052B4C" android:strokeWidth="5.4" android:strokeLineCap="round"
+        android:pathData="M39,28.7V34.6M54,28.7V34.6M69,28.7V34.6"/>
+    <path android:strokeColor="#F5FBFF" android:strokeWidth="5" android:strokeLineCap="round"
+        android:pathData="M39,28V33.8M54,28V33.8M69,28V33.8"/>
+    <!-- Four columns, with one blue square. No date or weekday is encoded. -->
+    <path android:fillColor="@color/mo_icon_grid" android:pathData="
+        M46,49h4a1.75,1.75 0,0 1,1.75 1.75v3.5a1.75,1.75 0,0 1,-1.75 1.75h-4a1.75,1.75 0,0 1,-1.75 -1.75v-3.5A1.75,1.75 0,0 1,46 49Z
+        M58,49h4a1.75,1.75 0,0 1,1.75 1.75v3.5a1.75,1.75 0,0 1,-1.75 1.75h-4a1.75,1.75 0,0 1,-1.75 -1.75v-3.5A1.75,1.75 0,0 1,58 49Z
+        M70,49h4a1.75,1.75 0,0 1,1.75 1.75v3.5a1.75,1.75 0,0 1,-1.75 1.75h-4a1.75,1.75 0,0 1,-1.75 -1.75v-3.5A1.75,1.75 0,0 1,70 49Z
+        M34,60h4a1.75,1.75 0,0 1,1.75 1.75v3.5a1.75,1.75 0,0 1,-1.75 1.75h-4a1.75,1.75 0,0 1,-1.75 -1.75v-3.5A1.75,1.75 0,0 1,34 60Z
+        M46,60h4a1.75,1.75 0,0 1,1.75 1.75v3.5a1.75,1.75 0,0 1,-1.75 1.75h-4a1.75,1.75 0,0 1,-1.75 -1.75v-3.5A1.75,1.75 0,0 1,46 60Z
+        M70,60h4a1.75,1.75 0,0 1,1.75 1.75v3.5a1.75,1.75 0,0 1,-1.75 1.75h-4a1.75,1.75 0,0 1,-1.75 -1.75v-3.5A1.75,1.75 0,0 1,70 60Z
+        M34,71h4a1.75,1.75 0,0 1,1.75 1.75v3.5a1.75,1.75 0,0 1,-1.75 1.75h-4a1.75,1.75 0,0 1,-1.75 -1.75v-3.5A1.75,1.75 0,0 1,34 71Z
+        M46,71h4a1.75,1.75 0,0 1,1.75 1.75v3.5a1.75,1.75 0,0 1,-1.75 1.75h-4a1.75,1.75 0,0 1,-1.75 -1.75v-3.5A1.75,1.75 0,0 1,46 71Z
+        M58,71h4a1.75,1.75 0,0 1,1.75 1.75v3.5a1.75,1.75 0,0 1,-1.75 1.75h-4a1.75,1.75 0,0 1,-1.75 -1.75v-3.5A1.75,1.75 0,0 1,58 71Z"/>
+    <path android:fillColor="@color/mo_icon_mark" android:pathData="M58,60h4a1.75,1.75 0,0 1,1.75 1.75v3.5a1.75,1.75 0,0 1,-1.75 1.75h-4a1.75,1.75 0,0 1,-1.75 -1.75v-3.5A1.75,1.75 0,0 1,58 60Z"/>
+</vector>

@@ -9,7 +9,13 @@
   <img src="docs/images/widget-dark.png" width="48%" alt="深色模式下的月历与日程">
 </p>
 
-桌面组件提供**4×2**和**4×3**两种尺寸。点按左侧日期，即可在右侧查看当天的日程。外观可选浅色、深色或跟随系统。
+桌面组件提供**4×2**和**4×3**两种尺寸。点按左侧日期，即可在右侧查看当天的日程。每个组件都会在最后一次选日期或切换月份约10分钟后自动回到今天，也可以点按月份标题立即返回。外观可选浅色、深色或跟随系统。
+
+## 安装与更新
+
+[下载最新版APK](https://github.com/moyiming1/enhanced-calendar/releases/latest/download/EnhancedCalendar.apk) · [查看版本记录和带版本号的安装包](https://github.com/moyiming1/enhanced-calendar/releases/latest)
+
+从v26开始，点「更多 → 设置 → 下载最新版」即可检查更新。只有点按时才会访问GitHub。有新版时，日历会下载APK，核对大小、SHA-256、包名、版本和签名证书，再打开系统安装界面。首次更新时，如系统提示，请允许「日程日历」安装应用，再确认更新。直接覆盖安装即可保留数据。使用其他签名的版本无法直接更新。
 
 ## 设置同步
 

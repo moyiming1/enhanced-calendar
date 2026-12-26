@@ -208,6 +208,9 @@ abstract class CalendarIcons : DefaultTask() {
         val ns = "http://schemas.android.com/apk/res/android"
         val root = icons.get().asFile
         val layers = root.resolve("drawable").apply { mkdirs() }
+        // Incremental builds may still contain the date masks generated before v24.
+        layers.listFiles()?.filter { it.name.startsWith("mo_status_") && it.extension == "xml" }?.forEach { it.delete() }
+        root.resolve("values/mo_status_dates.xml").delete()
         val launchers = root.resolve("mipmap-anydpi-v26").apply { mkdirs() }
         // Original single-stroke numerals on a 16 x 26 grid.
         val paths = listOf(
@@ -225,19 +228,42 @@ abstract class CalendarIcons : DefaultTask() {
         )
         fun layer(value: Int, month: Boolean) {
             val parts = value.toString().map { it.digitToInt() } + if (month) listOf(10) else emptyList()
-            val scale = if (month) 0.37 else 1.06
-            val width = if (month) 4.2 else 2.9
-            val spacing = if (month) 23.0 else 22.6
-            val top = if (month) 30 else 47
-            val left = 54 - (8 + (parts.size - 1) * spacing / 2 + (if (month) 1 else 0)) * scale
-            val color = if (month) "mo_paper_red" else "mo_main"
+            val scale = if (month) 0.46 else 0.87
+            val width = if (month) 3.8 else 3.0
+            val top = if (month) 31.5 else 52.5
+            // Fit each line to its visible strokes. The 1 is narrower than the
+            // other digits, and the left foot of 月 extends three units back.
+            val origins = mutableListOf<Double>()
+            var end = 0.0
+            for (glyph in parts) {
+                val gap = when {
+                    origins.isEmpty() -> 0.0
+                    glyph == 10 -> 7.5
+                    else -> 6.6
+                }
+                val start = end + gap
+                val origin = when (glyph) {
+                    1 -> start - 2.0
+                    10 -> start + 3.0
+                    else -> start
+                }
+                origins.add(origin)
+                end = origin + when (glyph) {
+                    1 -> 9.0
+                    10 -> 20.0
+                    else -> 16.0
+                }
+            }
+            // Centre the stem of a standalone 1 rather than its short flag.
+            val center = if (!month && value == 1) 6.0 else end / 2
+            val color = if (month) "@color/mo_paper_red" else "@color/mo_main"
             val kind = if (month) "month" else "day"
             layers.resolve("mo_${kind}_$value.xml").writeText(buildString {
                 appendLine("""<vector xmlns:android="$ns" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">""")
                 parts.forEachIndexed { i, digit ->
-                    val x = left + i * scale * spacing
+                    val x = 54.0 + (origins[i] - center) * scale
                     appendLine("""<group android:translateX="$x" android:translateY="$top" android:scaleX="$scale" android:scaleY="$scale">""")
-                    appendLine("""<path android:strokeColor="@color/$color" android:strokeWidth="$width" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="${paths[digit]}"/></group>""")
+                    appendLine("""<path android:strokeColor="$color" android:strokeWidth="$width" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="${paths[digit]}"/></group>""")
                 }
                 appendLine("</vector>")
             })

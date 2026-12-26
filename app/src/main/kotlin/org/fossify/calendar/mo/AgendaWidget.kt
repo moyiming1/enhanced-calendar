@@ -63,9 +63,10 @@ open class AgendaWidget : AppWidgetProvider() {
         internal fun nextMidnight(now: ZonedDateTime) =
             now.toLocalDate().plusDays(1).atStartOfDay(now.zone).toInstant().toEpochMilli()
 
-        internal fun scheduleMidnight(ctx: Context, enabled: Boolean) {
+        @Synchronized
+        internal fun scheduleMidnight(ctx: Context, enabled: Boolean, reset: Boolean = false) {
             val at = if (enabled) nextMidnight(ZonedDateTime.now()) else 0L
-            if (enabled && at == midnightAt) return
+            if (!reset && enabled && at == midnightAt) return
             val intent = Intent(ctx, AgendaWidget::class.java).setAction("mo.midnight")
             val op = PendingIntent.getBroadcast(ctx, 0, intent, flags)
             if (enabled) ctx.setExactAlarm(at, op)
@@ -73,10 +74,9 @@ open class AgendaWidget : AppWidgetProvider() {
             midnightAt = at
         }
 
-        // Share one midnight alarm between all desktop widgets and the optional
-        // launcher date. Keep it armed even when the last widget is removed.
-        internal fun armMidnight(ctx: Context) {
-            scheduleMidnight(ctx, LauncherIcons.dynamic(ctx) || ids(ctx).isNotEmpty())
+        // Only the widgets and the dated launcher need a midnight refresh.
+        internal fun armMidnight(ctx: Context, hasWidgets: Boolean = ids(ctx).isNotEmpty(), reset: Boolean = false) {
+            scheduleMidnight(ctx, hasWidgets || LauncherIcons.dynamic(ctx), reset)
         }
 
         private fun ids(context: Context): IntArray {
@@ -99,25 +99,26 @@ open class AgendaWidget : AppWidgetProvider() {
         val app = context.applicationContext
         val manager = AppWidgetManager.getInstance(app)
         val ids = ids(app)
-        val state = app.getSharedPreferences("mo_widget", Context.MODE_PRIVATE)
+        val selection = WidgetSelection(app)
         val action = intent.action.orEmpty()
         val reset = action == "mo.midnight" || action == Intent.ACTION_TIME_CHANGED ||
             action == Intent.ACTION_TIMEZONE_CHANGED || action == Intent.ACTION_MY_PACKAGE_REPLACED ||
             action == Intent.ACTION_BOOT_COMPLETED
-        if (reset) midnightAt = 0L
-        scheduleMidnight(app, ids.isNotEmpty() || LauncherIcons.dynamic(app))
+        armMidnight(app, ids.isNotEmpty(), reset)
         LauncherIcons.reconcile(app, verify = reset)
+        val single = action.startsWith(SELECT) || action == WidgetSelection.EXPIRE
+        val target = intent.getIntExtra("id", 0)
+        if (single && target !in ids) return
         if (action.startsWith(SELECT)) {
-            val id = intent.getIntExtra("id", 0)
-            if (id !in ids) return
-            state.edit().putString("day$id", action.removePrefix(SELECT)).putString("today$id", LocalDate.now().toString()).apply()
+            val day = runCatching { LocalDate.parse(action.removePrefix(SELECT)) }.getOrNull() ?: return
+            selection.select(target, day)
         } else if (action == SYNC) {
             try { SyncWorker.request(app, manual = true) } catch (e: Exception) {
                 android.util.Log.w("AgendaWidget", "Could not enqueue sync: " + e.javaClass.simpleName)
             }
         } else if (action == AppWidgetManager.ACTION_APPWIDGET_DELETED) {
             val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0)
-            state.edit().remove("day$id").remove("today$id").apply()
+            selection.clear(id)
             return
         }
         if (ids.isEmpty()) return
@@ -125,28 +126,22 @@ open class AgendaWidget : AppWidgetProvider() {
         // an edit during rendering queues a fresh pass. Never merge button taps.
         val redraw = action == "mo.refresh"
         if (redraw && !refreshQueued.compareAndSet(false, true)) return
+        val targets = when {
+            single -> intArrayOf(target)
+            action == AppWidgetManager.ACTION_APPWIDGET_UPDATE ->
+                intent.getIntArrayExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS)
+                    ?.filter { it in ids }?.toIntArray()?.takeIf { it.isNotEmpty() } ?: ids
+            else -> ids
+        }
+        val dates = targets.associateWith { selection.current(it, action) }
         val token = goAsync()
         executor.execute {
             if (redraw) refreshQueued.set(false)
             try {
-                val targets = when {
-                    action.startsWith(SELECT) -> intArrayOf(intent.getIntExtra("id", 0))
-                    action == AppWidgetManager.ACTION_APPWIDGET_UPDATE ->
-                        intent.getIntArrayExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS)
-                            ?.filter { it in ids }?.toIntArray()?.takeIf { it.isNotEmpty() } ?: ids
-                    else -> ids(app)
-                }
                 refreshAgendaWidgets(targets, {
                     if (action == SYNC) org.fossify.calendar.jobs.PhoneChanges.refresh(app, true)
                 }) { id ->
-                    val today = LocalDate.now()
-                    val saved = state.getString("day$id", null)
-                    val selected = if (state.getString("today$id", "") == today.toString() && saved != null) {
-                        runCatching { LocalDate.parse(saved) }.getOrDefault(today)
-                    } else {
-                        if (saved != null) state.edit().remove("day$id").remove("today$id").apply()
-                        today
-                    }
+                    val selected = dates.getValue(id)
                     val options = manager.getAppWidgetOptions(id)
                     val landscape = app.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
                     val width = options.getInt(if (landscape) AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH

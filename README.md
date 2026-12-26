@@ -9,7 +9,13 @@ An Android calendar that puts the month and the selected day's agenda side by si
   <img src="docs/images/widget-dark.png" width="48%" alt="The same calendar and agenda in dark mode">
 </p>
 
-Add the **4×2** or **4×3** widget and tap a date to see its events. The app supports light, dark and system themes.
+Add the **4×2** or **4×3** widget and tap a date to see its events. Each widget returns to today about 10 minutes after you last picked a date or changed months. Tap the month heading to return immediately. The app supports light, dark and system themes.
+
+## Install and update
+
+[Download the latest Android APK](https://github.com/moyiming1/enhanced-calendar/releases/latest/download/EnhancedCalendar.apk) · [Release notes and versioned files](https://github.com/moyiming1/enhanced-calendar/releases/latest)
+
+Starting with v26, open **More → Settings → Download latest** (更多 → 设置 → 下载最新版). The app checks GitHub only when you tap. If a newer version is available, it downloads the APK and checks its size, SHA-256, package name, version and signing certificate before opening the Android installer. Allow installation from 日程日历 if prompted, then confirm the update. Install over your existing signed release to keep your data. Builds signed with other keys cannot use these updates.
 
 ## Sync your calendars
 

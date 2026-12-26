@@ -35,6 +35,29 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
+            <LinearLayout
+                android:id="@+id/mo_update_row"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="12dp" android:gravity="center_vertical"
+                android:orientation="horizontal" android:paddingHorizontal="16dp"
+                android:paddingVertical="12dp" android:focusable="true">
+                <ImageView android:layout_width="26dp" android:layout_height="26dp"
+                    android:layout_marginEnd="12dp" android:src="@drawable/mo_download"
+                    android:importantForAccessibility="no" />
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+                    android:layout_weight="1" android:layout_marginEnd="8dp" android:orientation="vertical">
+                    <TextView android:id="@+id/mo_update_version"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:textSize="16sp" android:textColor="@color/mo_main" />
+                    <TextView android:id="@+id/mo_update_info"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp" android:textSize="13sp" android:textColor="@color/mo_hint" />
+                </LinearLayout>
+                <TextView android:id="@+id/mo_update_action"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:textColor="@color/mo_red" android:textSize="15sp" />
+            </LinearLayout>
+
             <TextView
                 android:id="@+id/settings_color_customization_section_label"
                 style="@style/SettingsSectionLabelStyle"
@@ -72,6 +95,17 @@
                     android:importantForAccessibility="no" />
                 <TextView android:id="@+id/schedule_icon_name" android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:textSize="15sp" android:paddingStart="9dp" android:textColor="@color/mo_hint" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/mo_notification_icon_row" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical"
+                android:paddingHorizontal="16dp" android:paddingVertical="9dp" android:focusable="true">
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                    android:textSize="16sp" android:textColor="@color/mo_main" android:text="通知图标" />
+                <ImageView android:layout_width="30dp" android:layout_height="30dp"
+                    android:src="@mipmap/ic_launcher" android:importantForAccessibility="no" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:textSize="15sp" android:paddingStart="9dp" android:textColor="@color/mo_red"
+                    android:text="试发通知" />
             </LinearLayout>
             <LinearLayout android:id="@+id/mo_lunar_row" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical"

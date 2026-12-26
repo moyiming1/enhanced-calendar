@@ -1,0 +1,12 @@
+<resources>
+    <color name="mo_icon_sheet_top">#223856</color>
+    <color name="mo_icon_sheet_bottom">#0C172A</color>
+    <color name="mo_icon_edge">#41021023</color>
+    <color name="mo_icon_glint">#0E94CDFF</color>
+    <color name="mo_icon_sky">#269EE8</color>
+    <color name="mo_icon_blue">#2158B0</color>
+    <color name="mo_icon_shadow">#0F3D83</color>
+    <color name="mo_icon_grid">#DFECFA</color>
+    <color name="mo_icon_mark">#3BB5FF</color>
+    <color name="mo_notification_blue">#63C0FF</color>
+</resources>

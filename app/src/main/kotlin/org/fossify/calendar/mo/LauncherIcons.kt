@@ -38,7 +38,8 @@ internal object LauncherIcons {
         return entry.copy(image = info.iconResource)
     }
 
-    val original = LauncherIcon("Green", "原图标", R.mipmap.ic_launcher)
+    // Keep the existing component name so upgrades preserve its launcher position.
+    val original = LauncherIcon("Green", "蓝色月历", R.mipmap.ic_launcher)
     val choices = listOf(
         LauncherIcon("ScheduleA", "A　朱红日签", R.mipmap.schedule_launcher_a),
         LauncherIcon("ScheduleB", "B　冰蓝日签", R.mipmap.schedule_launcher_b),
@@ -207,7 +208,7 @@ internal fun Activity.setupLauncherIcons(binding: ActivitySettingsBinding) {
             .setPositiveButton("使用图标") { _, _ -> save(pending) }
             .apply {
                 if (current != LauncherIcons.original)
-                    setNeutralButton("恢复原图标") { _, _ -> save(LauncherIcons.original) }
+                    setNeutralButton("恢复默认图标") { _, _ -> save(LauncherIcons.original) }
             }
             .showPhoneDialog("选择应用图标")
     }
