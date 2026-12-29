@@ -121,6 +121,15 @@
                     android:layout_height="wrap_content" android:clickable="false" android:focusable="false"
                     android:importantForAccessibility="no" />
             </LinearLayout>
+            <LinearLayout android:id="@+id/mo_manage_holidays"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:gravity="center_vertical"
+                android:paddingHorizontal="16dp" android:paddingVertical="10dp" android:focusable="true">
+                <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                    android:textSize="16sp" android:textColor="@color/mo_main" android:text="管理节假日" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:importantForAccessibility="no" android:textSize="18sp" android:textColor="@color/mo_hint" android:text="›" />
+            </LinearLayout>
             <LinearLayout android:id="@+id/mo_holiday_refresh" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:orientation="vertical"
                 android:paddingHorizontal="16dp" android:paddingVertical="10dp">

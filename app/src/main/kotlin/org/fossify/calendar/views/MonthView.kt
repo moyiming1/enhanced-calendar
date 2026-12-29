@@ -5,13 +5,13 @@ import android.graphics.*
 import android.text.TextPaint
 import android.text.TextUtils
 import android.util.AttributeSet
-import android.util.SparseIntArray
 import android.view.View
 import org.fossify.calendar.R
 import org.fossify.calendar.extensions.*
 import org.fossify.calendar.helpers.COLUMN_COUNT
 import org.fossify.calendar.helpers.Formatter
 import org.fossify.calendar.helpers.ROW_COUNT
+import org.fossify.calendar.mo.ChineseDates
 import org.fossify.calendar.models.DayMonthly
 import org.fossify.calendar.models.Event
 import org.fossify.calendar.models.MonthViewEvent
@@ -46,10 +46,9 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
     private var textColor = 0
     private var weekendsTextColor = 0
     private var weekDaysLetterHeight = 0
-    private var eventTitleHeight = 0
+    private val eventTextSize: Float
     private var currDayOfWeek = 0
     private var smallPadding = 0
-    private var maxEventsPerDay = 0
     private var horizontalOffset = 0
     private var showWeekNumbers = false
     private var dimPastEvents = true
@@ -62,7 +61,9 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
     private var dayTextRect = Rect()
     private var dayLetters = ArrayList<String>()
     private var days = ArrayList<DayMonthly>()
-    private var dayVerticalOffsets = SparseIntArray()
+    private data class Segment(val event: MonthViewEvent, val cells: IntRange, val line: Int)
+    private val segments = ArrayList<Segment>()
+    private val lines = IntArray(ROW_COUNT * COLUMN_COUNT)
     private var selectedDayCoords = Point(-1, -1)
 
     constructor(context: Context, attrs: AttributeSet) : this(context, attrs, 0)
@@ -107,7 +108,7 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
         }
 
         val smallerTextSize = resources.getDimensionPixelSize(org.fossify.commons.R.dimen.smaller_text_size)
-        eventTitleHeight = smallerTextSize
+        eventTextSize = smallerTextSize.toFloat()
         eventTitlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = textColor
             textSize = smallerTextSize.toFloat()
@@ -174,6 +175,23 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
         allEvents = allEvents.asSequence().sortedWith(
             compareBy({ -it.daysCnt }, { !it.isAllDay }, { it.startTS }, { it.endTS }, { it.startDayIndex }, { it.title })
         ).toMutableList() as ArrayList<MonthViewEvent>
+
+        // Split at week boundaries first. A spanning event must occupy the same
+        // line in every cell, even when one day has more events than the rest.
+        segments.clear()
+        lines.fill(0)
+        for (event in allEvents) {
+            var start = event.startDayIndex
+            val end = min(start + event.daysCnt, lines.size)
+            while (start < end) {
+                val weekEnd = min(end, (start / COLUMN_COUNT + 1) * COLUMN_COUNT)
+                val cells = start until weekEnd
+                val line = cells.maxOf { lines[it] }
+                segments.add(Segment(event, cells, line))
+                for (cell in cells) lines[cell] = line + 1
+                start = weekEnd
+            }
+        }
     }
 
     private fun drawAgendaMonth(canvas: Canvas) {
@@ -253,7 +271,6 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        dayVerticalOffsets.clear()
         measureDaySize(canvas)
         if (isMonthDayView && !isPrintVersion) return drawAgendaMonth(canvas)
 
@@ -266,27 +283,37 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
             addWeekNumbers(canvas)
         }
 
+        if (dayHeight <= 0f || dayWidth <= 0f) return
+        val density = resources.displayMetrics.density
+        val numberSize = minOf(textPaint.textSize, dayWidth * .42f, dayHeight * .39f)
+        val numberHeight = numberSize * 1.55f
+        val lunar = !isMonthDayView && !isPrintVersion && ChineseDates.showLunar(context) &&
+            dayHeight >= numberHeight + 29 * density
+        val label = Paint(textPaint).apply {
+            textSize = min(numberSize * .64f, dayWidth * .207f)
+        }
+        val labelHeight = if (lunar) max(label.fontSpacing, label.textSize * 1.25f) else 0f
+        val headerHeight = numberHeight + labelHeight + density * 2
         var curId = 0
         for (y in 0 until ROW_COUNT) {
             for (x in 0 until COLUMN_COUNT) {
                 val day = days.getOrNull(curId)
                 if (day != null) {
                     val dayNumber = day.value.toString()
-                    val textPaint = getTextPaint(day)
+                    val textPaint = getTextPaint(day).apply { textSize = numberSize }
                     textPaint.getTextBounds(dayNumber, 0, dayNumber.length, dayTextRect)
-                    dayVerticalOffsets.put(day.indexOnMonthView, dayVerticalOffsets[day.indexOnMonthView] + weekDaysLetterHeight)
-                    val verticalOffset = dayVerticalOffsets[day.indexOnMonthView]
                     val xPos = x * dayWidth + horizontalOffset
-                    val yPos = y * dayHeight + verticalOffset
-                    val textY = yPos + textPaint.textSize
+                    val yPos = y * dayHeight + weekDaysLetterHeight
+                    val centerY = yPos + numberHeight / 2
+                    val textY = centerY - (textPaint.ascent() + textPaint.descent()) / 2
                     val xPosCenter = xPos + dayWidth / 2
 
                     val isDaySelected = selectedDayCoords.x != -1 && x == selectedDayCoords.x && y == selectedDayCoords.y
                     if (isDaySelected) {
                         canvas.drawCircle(
                             xPosCenter,
-                            textY - dayTextRect.height() / 2,
-                            textPaint.textSize * 0.8f,
+                            centerY,
+                            numberHeight * .47f,
                             circleStrokePaint
                         )
                         if (day.isToday) {
@@ -295,8 +322,8 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
                     } else if (day.isToday && !isPrintVersion) {
                         canvas.drawCircle(
                             xPosCenter,
-                            textY - dayTextRect.height() / 2,
-                            textPaint.textSize * 0.8f,
+                            centerY,
+                            numberHeight * .47f,
                             getCirclePaint(day)
                         )
                     }
@@ -345,31 +372,27 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
                     }
 
                     canvas.drawText(dayNumber, xPosCenter, textY, textPaint)
-                    if (!isMonthDayView && !isPrintVersion && dayHeight > textPaint.textSize * 3) {
-                        val info = org.fossify.calendar.mo.ChineseDates.get(context, day.code)
-                        val label = Paint(textPaint).apply {
-                            textSize = min(textPaint.textSize * .62f, dayWidth * .198f)
-                            textAlign = Paint.Align.CENTER
-                            color = when {
+                    if (!isMonthDayView && !isPrintVersion) {
+                        val info = ChineseDates.get(context, day.code)
+                        val caption = if (lunar) info.short + info.badge else info.badge
+                        if (caption.isNotEmpty()) {
+                            label.color = when {
                                 info.badge == "班" -> context.getColor(R.color.mo_work)
                                 info.festive || info.badge == "休" -> context.getColor(R.color.mo_red)
                                 else -> context.getColor(R.color.mo_hint)
                             }
-                            if (!day.isThisMonth) alpha = 120
+                            if (!day.isThisMonth) label.alpha = 120
+                            // With lunar dates disabled, keep the work/rest marker beside the number.
+                            val cx = if (lunar) xPosCenter else xPos + dayWidth * .87f
+                            val cy = if (lunar) yPos + numberHeight + labelHeight / 2 else centerY
+                            canvas.drawText(caption, cx, cy - (label.ascent() + label.descent()) / 2, label)
                         }
-                        canvas.drawText((if (org.fossify.calendar.mo.ChineseDates.showLunar(context)) info.short else "") + info.badge, xPosCenter, textY + textPaint.textSize * .87f, label)
                     }
-                    dayVerticalOffsets.put(day.indexOnMonthView, (verticalOffset + textPaint.textSize * 2).toInt())
                 }
                 curId++
             }
         }
-
-        if (!isMonthDayView) {
-            for (event in allEvents) {
-                drawEvent(event, canvas)
-            }
-        }
+        if (!isMonthDayView) drawEvents(canvas, headerHeight)
     }
 
     private fun drawGrid(canvas: Canvas) {
@@ -423,64 +446,58 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
     private fun measureDaySize(canvas: Canvas) {
         dayWidth = (canvas.width - horizontalOffset) / 7f
         dayHeight = (canvas.height - weekDaysLetterHeight) / ROW_COUNT.toFloat()
-        val availableHeightForEvents = dayHeight.toInt() - weekDaysLetterHeight
-        maxEventsPerDay = availableHeightForEvents / eventTitleHeight
     }
 
-    private fun drawEvent(event: MonthViewEvent, canvas: Canvas) {
-        var verticalOffset = 0
-        for (i in 0 until min(event.daysCnt, 7 - event.startDayIndex % 7)) {
-            verticalOffset = max(verticalOffset, dayVerticalOffsets[event.startDayIndex + i])
-        }
-        val xPos = event.startDayIndex % 7 * dayWidth + horizontalOffset
-        val yPos = (event.startDayIndex / 7) * dayHeight
-        val xPosCenter = xPos + dayWidth / 2
-
-        if (verticalOffset - eventTitleHeight * 2 > dayHeight) {
-            val paint = getTextPaint(days[event.startDayIndex])
-            paint.color = textColor
-            canvas.drawText("...", xPosCenter, yPos + verticalOffset - eventTitleHeight / 2, paint)
-            return
-        }
-
-        // event background rectangle
-        val backgroundY = yPos + verticalOffset
-        val bgLeft = xPos + smallPadding
-        val bgTop = backgroundY + smallPadding - eventTitleHeight
-        var bgRight = xPos - smallPadding + dayWidth * event.daysCnt
-        val bgBottom = backgroundY + smallPadding * 2
-        if (bgRight > canvas.width.toFloat()) {
-            bgRight = canvas.width.toFloat() - smallPadding
-            val newStartDayIndex = (event.startDayIndex / 7 + 1) * 7
-            if (newStartDayIndex < 42) {
-                val newEvent = event.copy(startDayIndex = newStartDayIndex, daysCnt = event.daysCnt - (newStartDayIndex - event.startDayIndex))
-                drawEvent(newEvent, canvas)
+    private fun drawEvents(canvas: Canvas, header: Float) {
+        if (segments.isEmpty()) return
+        val density = resources.displayMetrics.density
+        val available = dayHeight - header - density
+        if (available <= 0) return
+        val gap = max(1f, density)
+        eventTitlePaint.textSize = minOf(eventTextSize, dayWidth * .265f, 14 * density)
+        val lineHeight = max(eventTitlePaint.fontSpacing, eventTitlePaint.textSize * 1.16f) + gap
+        val capacity = ((available + gap) / lineHeight).toInt()
+        val hidden = IntArray(lines.size)
+        for ((event, cells, line) in segments) {
+            // Reserve the last visible slot for the count only on overflowing days.
+            if (line >= capacity || (line == capacity - 1 && cells.any { lines[it] > capacity })) {
+                for (cell in cells) hidden[cell]++
+                continue
             }
+            val left = horizontalOffset + cells.first % COLUMN_COUNT * dayWidth + smallPadding
+            val right = horizontalOffset + (cells.last % COLUMN_COUNT + 1) * dayWidth - smallPadding
+            val top = weekDaysLetterHeight + cells.first / COLUMN_COUNT * dayHeight + header + line * lineHeight
+            bgRectF.set(left, top, right, top + lineHeight - gap)
+            canvas.drawRoundRect(bgRectF, BG_CORNER_RADIUS, BG_CORNER_RADIUS, getEventBackgroundColor(event))
+
+            val paint = getEventTitlePaint(event)
+            val saved = canvas.save()
+            canvas.clipRect(bgRectF)
+            var x = left + smallPadding
+            if (event.isTask) {
+                val icon = resources.getColoredDrawableWithColor(R.drawable.ic_task_vector, paint.color).mutate()
+                val size = paint.textSize.toInt()
+                val y = (bgRectF.centerY() - size / 2f).toInt()
+                icon.setBounds(x.toInt(), y, x.toInt() + size, y + size)
+                icon.draw(canvas)
+                x += size + smallPadding
+            }
+            val title = TextUtils.ellipsize(event.title, paint, max(0f, right - x - smallPadding), TextUtils.TruncateAt.END)
+            canvas.drawText(title, 0, title.length, x, bgRectF.centerY() - (paint.ascent() + paint.descent()) / 2, paint)
+            canvas.restoreToCount(saved)
         }
-
-        bgRectF.set(bgLeft, bgTop, bgRight, bgBottom)
-        canvas.drawRoundRect(bgRectF, BG_CORNER_RADIUS, BG_CORNER_RADIUS, getEventBackgroundColor(event))
-
-        val specificEventTitlePaint = getEventTitlePaint(event)
-        var taskIconWidth = 0
-        if (event.isTask) {
-            val taskIcon = resources.getColoredDrawableWithColor(R.drawable.ic_task_vector, specificEventTitlePaint.color).mutate()
-            val taskIconY = yPos.toInt() + verticalOffset - eventTitleHeight + smallPadding * 2
-            taskIcon.setBounds(xPos.toInt() + smallPadding * 2, taskIconY, xPos.toInt() + eventTitleHeight + smallPadding * 2, taskIconY + eventTitleHeight)
-            taskIcon.draw(canvas)
-            taskIconWidth += eventTitleHeight + smallPadding
+        val countPaint = Paint(eventTitlePaint).apply {
+            color = textColor
+            textAlign = Paint.Align.CENTER
+            textSize = min(textSize * .88f, available * .75f)
         }
-
-        drawEventTitle(event, canvas, xPos + taskIconWidth, yPos + verticalOffset, bgRight - bgLeft - smallPadding - taskIconWidth, specificEventTitlePaint)
-
-        for (i in 0 until min(event.daysCnt, 7 - event.startDayIndex % 7)) {
-            dayVerticalOffsets.put(event.startDayIndex + i, verticalOffset + eventTitleHeight + smallPadding * 2)
+        for ((index, count) in hidden.withIndex()) {
+            if (count == 0) continue
+            val cx = horizontalOffset + (index % COLUMN_COUNT + .5f) * dayWidth
+            val top = weekDaysLetterHeight + index / COLUMN_COUNT * dayHeight + header
+            val cy = top + if (capacity == 0) available / 2 else (capacity - .5f) * lineHeight - gap / 2
+            canvas.drawText("+$count", cx, cy - (countPaint.ascent() + countPaint.descent()) / 2, countPaint)
         }
-    }
-
-    private fun drawEventTitle(event: MonthViewEvent, canvas: Canvas, x: Float, y: Float, availableWidth: Float, paint: Paint) {
-        val ellipsized = TextUtils.ellipsize(event.title, eventTitlePaint, availableWidth - smallPadding, TextUtils.TruncateAt.END)
-        canvas.drawText(event.title, 0, ellipsized.length, x + smallPadding * 2, y, paint)
     }
 
     private fun getTextPaint(startDay: DayMonthly): Paint {
@@ -518,7 +535,7 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
         return getColoredPaint(paintColor)
     }
 
-    private fun getEventTitlePaint(event: MonthViewEvent): Paint {
+    private fun getEventTitlePaint(event: MonthViewEvent): TextPaint {
         var paintColor = event.color.getContrastColor()
         val adjustAlpha = when {
             event.isTask -> dimCompletedTasks && event.isTaskCompleted
@@ -529,7 +546,7 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
             paintColor = paintColor.adjustAlpha(HIGHER_ALPHA)
         }
 
-        val curPaint = Paint(eventTitlePaint)
+        val curPaint = TextPaint(eventTitlePaint)
         curPaint.color = paintColor
         curPaint.isStrikeThruText = event.shouldStrikeThrough()
         return curPaint

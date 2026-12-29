@@ -18,8 +18,6 @@ import org.fossify.calendar.mo.account
 import org.fossify.calendar.mo.hasCloudAccounts
 import org.fossify.calendar.mo.choiceSheet
 import org.fossify.calendar.databinding.ActivityMainBinding
-import org.fossify.calendar.dialogs.ManageHolidaysDialog
-import org.fossify.calendar.dialogs.SelectCalendarsDialog
 import org.fossify.calendar.extensions.addImportIdsToTasks
 import org.fossify.calendar.extensions.calDAVHelper
 import org.fossify.calendar.extensions.config
@@ -72,7 +70,6 @@ import org.fossify.calendar.models.Event
 import org.fossify.calendar.models.ListEvent
 import org.fossify.calendar.models.ListItem
 import org.fossify.calendar.models.ListSectionDay
-import org.fossify.commons.dialogs.ConfirmationDialog
 import org.fossify.commons.extensions.applyColorFilter
 import org.fossify.commons.extensions.areDigitsOnly
 import org.fossify.commons.extensions.beGone
@@ -105,11 +102,9 @@ import org.joda.time.DateTime
 class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
     override var isSearchBarEnabled = true
 
-    private var mShouldFilterBeVisible = false
     private var mLatestSearchQuery = ""
     private var shouldGoToTodayBeVisible = false
     private var goToTodayButton: MenuItem? = null
-    private var updatingHolidays = false
 
     private var mStoredTextColor = 0
     private var mStoredBackgroundColor = 0
@@ -203,14 +198,6 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
             updateViewPager()
         }
 
-        eventsHelper.getCalendars(this, false) {
-            val newShouldFilterBeVisible = it.size > 1 || config.displayCalendars.isEmpty()
-            if (newShouldFilterBeVisible != mShouldFilterBeVisible) {
-                mShouldFilterBeVisible = newShouldFilterBeVisible
-                refreshMenuItems()
-            }
-        }
-
         if (config.storedView == WEEKLY_VIEW) {
             if (mStoredFirstDayOfWeek != config.firstDayOfWeek || mStoredUse24HourFormat != config.use24HourFormat
                 || mStoredMidnightSpan != config.showMidnightSpanningEventsAtTop || mStoredStartWeekWithCurrentDay != config.startWeekWithCurrentDay
@@ -265,11 +252,8 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
             getCurrentFragment()?.shouldGoToTodayBeVisible() ?: false
         binding.mainMenu.requireToolbar().menu.apply {
             goToTodayButton = findItem(R.id.go_to_today)
-            findItem(R.id.print).isVisible = config.storedView != MONTHLY_DAILY_VIEW
-            findItem(R.id.filter).isVisible = mShouldFilterBeVisible
             findItem(R.id.go_to_today).isVisible =
                 shouldGoToTodayBeVisible && !binding.mainMenu.isSearchOpen
-            findItem(R.id.go_to_date).isVisible = config.storedView != EVENTS_LIST_VIEW
         }
     }
 
@@ -321,34 +305,18 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
                 else -> updateView(MONTHLY_DAILY_VIEW)
             }
         }
-        navigation.moView.setOnClickListener { showViewDialog() }
-        navigation.moNew.setOnClickListener { openNewEvent() }
-        navigation.moNew.setOnLongClickListener {
+        navigation.moSettings.setOnClickListener { launchSettings() }
+        moTodayAction.setOnClickListener { goToToday() }
+        moView.setOnClickListener { showViewDialog() }
+        moView.setOnLongClickListener {
+            if (config.storedView == MONTHLY_DAILY_VIEW) return@setOnLongClickListener false
+            printView()
+            true
+        }
+        moNew.setOnClickListener { openNewEvent() }
+        moNew.setOnLongClickListener {
             if (config.allowCreatingTasks) openNewTask()
             config.allowCreatingTasks
-        }
-        moTodayAction.setOnClickListener { goToToday() }
-        moCalendars.setOnClickListener {
-            startActivity(Intent(this@MainActivity, ManageCalendarsActivity::class.java))
-        }
-        moOptions.setOnClickListener { anchor ->
-            val popup = androidx.appcompat.widget.PopupMenu(this@MainActivity, anchor, android.view.Gravity.END)
-            val options = mainMenu.requireToolbar().menu
-            refreshMenuItems()
-            for (i in 0 until options.size()) {
-                val item = options.getItem(i)
-                if (item.isVisible && item.itemId !in listOf(R.id.change_view, R.id.go_to_today)) {
-                    popup.menu.add(0, item.itemId, i, item.title)
-                }
-            }
-            if (config.allowCreatingTasks) popup.menu.add(0, R.id.mo_new, 0, R.string.new_task)
-            popup.setOnMenuItemClickListener { item ->
-                if (item.itemId == R.id.mo_new) {
-                    openNewTask()
-                    true
-                } else options.performIdentifierAction(item.itemId, 0)
-            }
-            popup.show()
         }
         supportFragmentManager.addOnBackStackChangedListener { refreshNavigation() }
         refreshNavigation()
@@ -364,16 +332,8 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
         }
 
         mainMenu.requireToolbar().setOnMenuItemClickListener { menuItem ->
-            when (menuItem.itemId) {
-                R.id.change_view -> showViewDialog()
-                R.id.go_to_today -> goToToday()
-                R.id.go_to_date -> showGoToDateDialog()
-                R.id.print -> printView()
-                R.id.filter -> showFilterDialog()
-                R.id.manage_holidays -> manageHolidays()
-                R.id.settings -> launchSettings()
-                else -> return@setOnMenuItemClickListener false
-            }
+            if (menuItem.itemId != R.id.go_to_today) return@setOnMenuItemClickListener false
+            goToToday()
             return@setOnMenuItemClickListener true
         }
     }
@@ -608,7 +568,7 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
             RadioItem(EVENTS_LIST_VIEW, getString(R.string.simple_event_list))
         )
 
-        choiceSheet("显示方式", items.map { it.title }, items.indexOfFirst { it.id == config.storedView }) {
+        choiceSheet("切换视图", items.map { it.title }, items.indexOfFirst { it.id == config.storedView }) {
             resetActionBarTitle()
             closeSearch()
             updateView(items[it].id)
@@ -633,18 +593,6 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
         binding.mainMenu.updateHintText(getString(org.fossify.commons.R.string.search))
     }
 
-    private fun showFilterDialog() {
-        SelectCalendarsDialog(activity = this, selectedCalendars = config.displayCalendars) {
-            if (config.displayCalendars != it) {
-                config.displayCalendars = it
-
-                refreshViewPager()
-                setupQuickFilter()
-                updateWidgets()
-            }
-        }
-    }
-
     fun toggleGoToTodayVisibility(beVisible: Boolean) {
         shouldGoToTodayBeVisible = beVisible
         if (goToTodayButton?.isVisible != beVisible) {
@@ -660,49 +608,11 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
         }
     }
 
-    private fun manageHolidays() {
-        if (updatingHolidays) {
-            toast(org.fossify.commons.R.string.importing)
-            return
-        }
-        if (config.showHolidayManagementNotice) {
-            ConfirmationDialog(
-                activity = this,
-                messageId = R.string.holiday_management_notice,
-                positive = org.fossify.commons.R.string.ok,
-                negative = 0,
-                dialogTitle = getString(R.string.manage_holidays)
-            ) {
-                config.showHolidayManagementNotice = false
-                manageHolidays()
-            }
-            return
-        }
+    private fun refreshHolidays() {
         ensureBackgroundThread {
-            val countries = HolidayHelper(this).load().countries
-            runOnUiThread {
-                if (!isDestroyed && !isFinishing) {
-                    ManageHolidaysDialog(this, countries) { paths, reminders -> refreshHolidays(paths, reminders) }
-                }
-            }
-        }
-    }
-
-    private fun refreshHolidays(paths: Set<String>? = null, reminders: ArrayList<Int> = config.holidayReminders) {
-        updatingHolidays = true
-        ensureBackgroundThread {
-            val helper = HolidayHelper(this)
-            val result = if (paths == null) helper.refreshIfNeeded() else helper.updateSelection(paths, reminders)
-            runOnUiThread {
-                updatingHolidays = false
-                if (isDestroyed || isFinishing) return@runOnUiThread
-                if (paths != null) {
-                    toast(
-                        if (result == ImportResult.IMPORT_FAIL) R.string.importing_holidays_failed
-                        else R.string.holidays_updated
-                    )
-                }
-                if (result == ImportResult.IMPORT_OK) {
+            if (HolidayHelper(this).refreshIfNeeded() == ImportResult.IMPORT_OK) {
+                runOnUiThread {
+                    if (isDestroyed || isFinishing) return@runOnUiThread
                     updateViewPager()
                     setupQuickFilter()
                 }

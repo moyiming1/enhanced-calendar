@@ -44,24 +44,24 @@ internal class SyncButton(
     private val ctx = activity.applicationContext
     private var busy = false
     private var reset: Job? = null
-    private val spinner = ObjectAnimator.ofFloat(views.syncSymbol, View.ROTATION, 0f, 360f).apply {
+    private val spinner = ObjectAnimator.ofFloat(views.syncAll, View.ROTATION, 0f, 360f).apply {
         duration = 900
         repeatCount = ValueAnimator.INFINITE
         interpolator = LinearInterpolator()
     }
 
     init {
-        val screen = activity.resources.configuration
-        if (screen.screenWidthDp < 350 || screen.fontScale > 1.3f) views.syncLabel.visibility = View.GONE
-        views.syncCapsule.isDuplicateParentStateEnabled = true
         views.syncAll.tooltipText = views.syncAll.contentDescription
         views.syncAll.setOnClickListener { start() }
     }
 
     private fun show(label: String = "同步", done: Boolean = false) {
-        views.syncSymbol.setImageResource(if (done) R.drawable.sync_done else R.drawable.sync_arrows)
-        views.syncLabel.text = label
-        views.syncAll.contentDescription = if (busy) "正在同步所有日历" else "立即同步所有日历"
+        views.syncAll.setImageResource(if (done) R.drawable.sync_done else R.drawable.sync_arrows)
+        views.syncAll.contentDescription = when {
+            busy -> "正在同步所有日历"
+            label == "同步" -> "立即同步所有日历"
+            else -> "$label，轻点再次同步"
+        }
     }
 
     fun start() {
@@ -82,7 +82,7 @@ internal class SyncButton(
                 Outcome("未完成", "同步未完成，请稍后重试")
             } finally {
                 spinner.cancel()
-                views.syncSymbol.rotation = 0f
+                views.syncAll.rotation = 0f
                 busy = false
             }
             refreshed()

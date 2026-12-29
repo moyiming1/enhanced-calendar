@@ -58,12 +58,18 @@
                 app:layout_constraintBottom_toBottomOf="parent">
                 <View android:layout_width="match_parent" android:layout_height="0.5dp" android:background="@color/mo_rule" />
                 <LinearLayout android:layout_width="match_parent" android:layout_height="@dimen/mo_footer_height" android:paddingHorizontal="18dp">
-                    <TextView android:id="@+id/mo_today_action" style="@style/MoAction" android:layout_width="0dp" android:layout_weight="1"
+                    <TextView android:id="@+id/mo_today_action" style="@style/MoAction"
+                        android:maxLines="1" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="12sp"
+                        android:autoSizeMaxTextSize="17sp" android:autoSizeStepGranularity="1sp" android:layout_width="0dp" android:layout_weight="1"
                         android:layout_height="match_parent" android:text="今天" android:gravity="start|center_vertical" />
-                    <TextView android:id="@+id/mo_calendars" style="@style/MoAction" android:layout_width="0dp" android:layout_weight="1"
-                        android:layout_height="match_parent" android:text="日历" />
-                    <TextView android:id="@+id/mo_options" style="@style/MoAction" android:layout_width="0dp" android:layout_weight="1"
-                        android:layout_height="match_parent" android:text="更多" android:gravity="end|center_vertical" />
+                    <TextView android:id="@+id/mo_view" style="@style/MoAction"
+                        android:maxLines="1" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="12sp"
+                        android:autoSizeMaxTextSize="17sp" android:autoSizeStepGranularity="1sp" android:layout_width="0dp" android:layout_weight="1"
+                        android:layout_height="match_parent" android:text="切换视图" />
+                    <TextView android:id="@+id/mo_new" style="@style/MoAction"
+                        android:maxLines="1" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="12sp"
+                        android:autoSizeMaxTextSize="17sp" android:autoSizeStepGranularity="1sp" android:layout_width="0dp" android:layout_weight="1"
+                        android:layout_height="match_parent" android:text="新建日程" android:gravity="end|center_vertical" />
                 </LinearLayout>
             </LinearLayout>
         </androidx.constraintlayout.widget.ConstraintLayout>

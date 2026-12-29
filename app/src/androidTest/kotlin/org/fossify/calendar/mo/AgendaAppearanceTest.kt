@@ -64,7 +64,7 @@ class AgendaAppearanceTest {
                 val ink = screen.getColor(R.color.mo_main)
                 val action = screen.getColor(R.color.mo_red)
                 assertNotEquals(action, ink)
-                assertEquals(action, screen.findViewById<TextView>(R.id.sync_label).currentTextColor)
+                assertEquals(action, screen.findViewById<android.widget.ImageButton>(R.id.sync_all).imageTintList?.defaultColor)
                 assertEquals(action, screen.findViewById<TextView>(R.id.mo_year).currentTextColor)
                 for (title in titles()) {
                     assertEquals(ink, title.currentTextColor)

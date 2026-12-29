@@ -1,5 +1,8 @@
 package org.fossify.calendar.activities
 
+import org.fossify.calendar.dialogs.ManageHolidaysDialog
+import org.fossify.calendar.helpers.HolidayHelper
+import org.fossify.calendar.helpers.IcsImporter.ImportResult
 import org.fossify.calendar.mo.chooseDefault
 import android.app.TimePickerDialog
 import org.fossify.calendar.mo.*
@@ -174,6 +177,7 @@ class SettingsActivity : SimpleActivity() {
     private fun setupSettingItems() {
         setupCustomizeColors()
         setupChineseCalendar(binding)
+        binding.moManageHolidays.setOnClickListener { manageHolidays() }
         setupLauncherIcons(binding)
         setupNotificationIcons(binding)
         setupCustomizeNotifications()
@@ -317,6 +321,49 @@ class SettingsActivity : SimpleActivity() {
         settingsLanguageHolder.beVisibleIf(isTiramisuPlus())
         settingsLanguageHolder.setOnClickListener {
             launchChangeAppLanguageIntent()
+        }
+    }
+
+    private var updatingHolidays = false
+
+    private fun manageHolidays() {
+        if (updatingHolidays) {
+            toast(org.fossify.commons.R.string.importing)
+            return
+        }
+        if (config.showHolidayManagementNotice) {
+            ConfirmationDialog(
+                activity = this,
+                messageId = R.string.holiday_management_notice,
+                positive = org.fossify.commons.R.string.ok,
+                negative = 0,
+                dialogTitle = getString(R.string.manage_holidays)
+            ) {
+                config.showHolidayManagementNotice = false
+                manageHolidays()
+            }
+            return
+        }
+        ensureBackgroundThread {
+            val countries = HolidayHelper(this).load().countries
+            runOnUiThread {
+                if (!isDestroyed && !isFinishing) {
+                    ManageHolidaysDialog(this, countries) { paths, reminders -> saveHolidays(paths, reminders) }
+                }
+            }
+        }
+    }
+
+    private fun saveHolidays(paths: Set<String>, reminders: ArrayList<Int>) {
+        updatingHolidays = true
+        ensureBackgroundThread {
+            val result = HolidayHelper(this).updateSelection(paths, reminders)
+            runOnUiThread {
+                updatingHolidays = false
+                if (isDestroyed || isFinishing) return@runOnUiThread
+                toast(if (result == ImportResult.IMPORT_FAIL) R.string.importing_holidays_failed else R.string.holidays_updated)
+                setupManageQuickFilterCalendars()
+            }
         }
     }
 
