@@ -52,7 +52,7 @@ class LiveCalendarTest {
                     fail("$step $status")
                 SystemClock.sleep(300)
             }
-            assertTrue(step, prefs.getString("status", "")!!.contains("冲突0项，跳过0项"))
+            assertEquals(step, "已完成同步", prefs.getString("status", ""))
         }
         try {
             val initial = Event(null, 1600000000, 1600003600, "$marker 云端", calendarId = cal)

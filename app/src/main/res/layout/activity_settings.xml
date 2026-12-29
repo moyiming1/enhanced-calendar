@@ -90,22 +90,14 @@
                 android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical"
                 android:paddingHorizontal="16dp" android:paddingVertical="9dp" android:focusable="true">
                 <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-                    android:textSize="16sp" android:textColor="@color/mo_main" android:text="应用图标" />
+                    android:textSize="16sp" android:textColor="@color/mo_main" android:text="应用与通知图标" />
                 <ImageView android:id="@+id/schedule_icon_image" android:layout_width="30dp" android:layout_height="30dp"
                     android:importantForAccessibility="no" />
-                <TextView android:id="@+id/schedule_icon_name" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:textSize="15sp" android:paddingStart="9dp" android:textColor="@color/mo_hint" />
-            </LinearLayout>
-            <LinearLayout android:id="@+id/mo_notification_icon_row" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical"
-                android:paddingHorizontal="16dp" android:paddingVertical="9dp" android:focusable="true">
-                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-                    android:textSize="16sp" android:textColor="@color/mo_main" android:text="通知图标" />
-                <ImageView android:layout_width="30dp" android:layout_height="30dp"
-                    android:src="@mipmap/ic_launcher" android:importantForAccessibility="no" />
+                <ImageView android:id="@+id/mo_notification_icon" android:layout_width="24dp" android:layout_height="24dp"
+                    android:layout_marginStart="12dp" android:importantForAccessibility="no" app:tint="@color/mo_notification_blue" />
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:textSize="15sp" android:paddingStart="9dp" android:textColor="@color/mo_red"
-                    android:text="试发通知" />
+                    android:importantForAccessibility="no" android:textSize="18sp" android:paddingStart="12dp"
+                    android:textColor="@color/mo_hint" android:text="›" />
             </LinearLayout>
             <LinearLayout android:id="@+id/mo_lunar_row" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical"
@@ -181,6 +173,14 @@
                     android:text="同步频率" android:textSize="16sp" android:textColor="@color/mo_main" />
                 <TextView android:id="@+id/mo_frequency_value" android:layout_width="wrap_content"
                     android:layout_height="wrap_content" android:textSize="16sp" android:textColor="@color/mo_hint" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/mo_sync_history" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical"
+                android:paddingHorizontal="16dp" android:paddingVertical="10dp" android:focusable="true">
+                <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                    android:text="同步记录" android:textSize="16sp" android:textColor="@color/mo_main" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="最近30次  ›" android:textSize="15sp" android:textColor="@color/mo_hint" />
             </LinearLayout>
             <TextView android:id="@+id/mo_frequency_note" android:layout_width="match_parent" android:layout_height="wrap_content" />
             <TextView android:id="@+id/mo_voice_label" style="@style/SettingsSectionLabelStyle"

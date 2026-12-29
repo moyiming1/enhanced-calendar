@@ -1,13 +1,11 @@
 package org.fossify.calendar.mo
 
-import android.app.NotificationManager
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
-import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.fossify.calendar.R
@@ -15,7 +13,6 @@ import org.fossify.calendar.extensions.getNotification
 import org.fossify.calendar.helpers.getNowSeconds
 import org.fossify.calendar.models.Event
 import org.junit.Assert.*
-import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -64,9 +61,11 @@ class NotificationIconModeTest {
         val prefs = ctx.getSharedPreferences("mo_display", 0)
         val key = "mo.reminder.style"
         val saved = prefs.getString(key, null)
+        val original = NotificationIcon.selected(ctx)
         val event = Event(884204L, getNowSeconds(), getNowSeconds() + 3600, "会议")
         val intent = ctx.monthAgendaTap(event.id, event.startTS)
         try {
+            prefs.edit().remove("notification_mask").apply()
             for (old in listOf("date", "digits", "launcher", "bitmap")) {
                 prefs.edit().putString(key, old).apply()
                 val reminder = ctx.getNotification(intent, event, "会议室")!!
@@ -78,28 +77,31 @@ class NotificationIconModeTest {
             }
         } finally {
             prefs.edit().putString(key, saved).apply()
+            original.save(ctx)
         }
     }
 
-    @Test fun previewUsesReminderMaskAndExpiresWithoutChangingLauncher() {
-        val manager = ctx.getSystemService(NotificationManager::class.java)
-        assumeTrue(ctx.packageName.endsWith(".debug") && manager.areNotificationsEnabled() &&
-            InstrumentationRegistry.getArguments().getString("phoneTest") == "yes")
+    @Test fun everyMaskChangesBothReminderVersionsWithoutChangingLauncher() {
         val launcher = LauncherIcons.active(ctx)
-        fun current() = manager.activeNotifications.singleOrNull {
-            it.id == IconPreview.ID && it.tag == IconPreview.TAG
-        }?.notification
+        val original = NotificationIcon.selected(ctx)
+        val event = Event(884205L, getNowSeconds(), getNowSeconds() + 3600, "会议")
+        val tap = ctx.monthAgendaTap(event.id, event.startTS)
         try {
-            assertTrue(IconPreview.post(ctx))
-            val until = SystemClock.elapsedRealtime() + 5000
-            while (current() == null && SystemClock.elapsedRealtime() < until) SystemClock.sleep(100)
-            val preview = requireNotNull(current())
-            assertEquals(R.drawable.ic_calendar_vector, preview.smallIcon.resId)
-            assertNull(preview.getLargeIcon())
-            assertEquals(90000L, preview.timeoutAfter)
-            assertEquals(launcher, LauncherIcons.active(ctx))
+            for (icon in NotificationIcon.entries) {
+                icon.save(ctx)
+                assertEquals(icon, NotificationIcon.selected(ctx))
+                val reminder = ctx.getNotification(tap, event, "会议室")!!
+                for (n in listOf(reminder, reminder.publicVersion)) {
+                    assertEquals(icon.image, n.smallIcon.resId)
+                    assertNull(n.getLargeIcon())
+                    val bitmap = ctx.getDrawable(n.smallIcon.resId)!!.render(48)
+                    assertEquals(0, Color.alpha(bitmap.getPixel(0, 0)))
+                    assertEquals(255, Color.alpha(bitmap.getPixel(14, 6)))
+                }
+                assertEquals(launcher, LauncherIcons.active(ctx))
+            }
         } finally {
-            manager.cancel(IconPreview.TAG, IconPreview.ID)
+            original.save(ctx)
         }
     }
 }

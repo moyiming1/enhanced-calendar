@@ -117,6 +117,7 @@ internal class SyncButton(
     }
 
     private suspend fun sync(): Outcome {
+        val started = SystemClock.elapsedRealtime()
         val cloud = ctx.account.hasCloudAccounts
         val ids = ctx.config.caldavSyncedCalendarIds
         val phone = ctx.config.caldavSync && ids.isNotBlank()
@@ -132,10 +133,20 @@ internal class SyncButton(
             if (voice && (!cloud || !connected())) VoiceUpload.scan(ctx, requestUpload = false)
         }.isFailure)
         ctx.updateWidgets()
-        if (id == null) return when {
-            phoneFailed -> Outcome("未完成", "请在系统设置中检查日历权限")
-            phone -> Outcome("已请求", "已刷新本机日程并请求系统同步")
-            else -> Outcome("已刷新", "已刷新本机日历", true)
+        if (id == null || phoneFailed) {
+            val state = when {
+                phoneFailed -> SyncOutcome.FAILED
+                phone -> SyncOutcome.REQUESTED
+                else -> SyncOutcome.SUCCESS
+            }
+            val detail = when {
+                phoneFailed -> "无法读取系统日历，请检查日历权限"
+                phone -> "已刷新本机日程。系统日历的同步结果由系统提供。"
+                else -> "已刷新本机日历"
+            }
+            SyncHistory.record(ctx, SyncRecord(System.currentTimeMillis(), SystemClock.elapsedRealtime() - started,
+                if (phone || voice) "系统日历" else "本机刷新", state, detail))
+            if (id == null) return Outcome(state.label, if (phoneFailed) detail else state.message, state == SyncOutcome.SUCCESS)
         }
         // Observe only this manual request. An automatic sync may finish while it waits.
         val info = withTimeoutOrNull(20_000) {
@@ -150,6 +161,6 @@ internal class SyncButton(
         val message = info.outputData.getString("summary") ?: "同步已停止，请检查日历账户"
         if (!info.outputData.getBoolean("ok", false)) return Outcome("未完成", message)
         if (phoneFailed) return Outcome("未完成", "云日历已同步，请检查系统日历权限")
-        return Outcome("已同步", message, true)
+        return Outcome("已同步", SyncOutcome.SUCCESS.message, true)
     }
 }

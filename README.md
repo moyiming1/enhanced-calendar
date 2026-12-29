@@ -21,9 +21,11 @@ Tap the gear in the top right, then **Download latest** (设置 → 下载最新
 
 1. Open **Settings → Add CalDAV account** (设置 → 添加CalDAV账户). Enter your server's HTTPS CalDAV endpoint and credentials.
 2. Choose which calendars to sync in both directions. **Sync all** includes new writable calendars automatically. To add another account, open **管理账户与立即同步** in Settings.
-3. Choose a default calendar for new events. Set a sync interval from 15 minutes to one day, or choose manual sync. Tap **同步** on the main screen to sync all enabled calendars immediately.
+3. Choose a default calendar for new events. Set a sync interval from 15 minutes to one day, or choose manual sync. Tap the sync icon at the top of the main screen to sync all enabled calendars immediately.
 
-With automatic sync enabled, edits queue for upload immediately. If the server is unreachable, changes stay on the device and the next automatic attempt waits for the selected interval. You can still sync manually. Open **管理账户与立即同步 → 同步诊断** to see recent results and the next scheduled check. Android may defer background work.
+With automatic sync enabled, edits queue for upload immediately. If the server is unreachable, changes stay on the device and the next automatic attempt waits for the selected interval. You can still sync manually. Open **管理账户与立即同步 → 同步诊断** to see the next scheduled check. Android may defer background work.
+
+A successful sync shows **已完成同步**. Open **Settings → Sync history** (设置 → 同步记录) and tap a result to see what triggered it, how long it took, upload and download counts, and any issues. The app keeps the last 30 results on the device.
 
 On compatible servers, the app uses WebDAV sync tokens to request only changed resources. It falls back to a calendar index if the token expires or the server lacks support.
 
@@ -32,6 +34,8 @@ No separate sync app is required. On compatible ColorOS devices, you can let the
 ## Calendar controls
 
 Use the bottom bar to return to today, switch views or add an event. In the month grid, the lunar date has its own line. A count such as **+3** means three more events are available. Tap that date to see them. The top bar contains sync, search and settings. Holiday management is in Settings.
+
+In **Settings → App and notification icons** (设置 → 应用与通知图标), choose the two icons independently and tap **完成**. Android may tint the notification icon or display the app icon.
 
 ## Week view
 

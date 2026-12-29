@@ -1,44 +1,24 @@
 package org.fossify.calendar.mo
 
-import android.app.Activity
-import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.content.Context
-import android.widget.Toast
-import androidx.core.app.NotificationCompat
-import org.fossify.calendar.databinding.ActivitySettingsBinding
+import androidx.annotation.DrawableRes
+import org.fossify.calendar.R
 
-// A single silent preview, separate from calendar events and their channels.
-internal object IconPreview {
-    const val TAG = "mo.icon.preview"
-    const val ID = 1
+// Use stable keys so a new resource table or an old dynamic-icon preference
+// cannot accidentally select a different notification mask after an upgrade.
+internal enum class NotificationIcon(val key: String, val title: String, @DrawableRes val image: Int) {
+    MONTH("month", "月历", R.drawable.ic_calendar_vector),
+    OUTLINE("outline", "线框", R.drawable.mo_notification_outline),
+    CHECK("check", "日程勾选", R.drawable.mo_notification_check);
 
-    fun post(ctx: Context): Boolean {
-        val manager = ctx.getSystemService(NotificationManager::class.java)
-        if (!manager.areNotificationsEnabled()) return false
-        val channel = NotificationChannel(TAG, "通知图标测试", NotificationManager.IMPORTANCE_DEFAULT)
-        channel.setSound(null, null)
-        channel.enableVibration(false)
-        manager.createNotificationChannel(channel)
-        if (manager.getNotificationChannel(TAG)?.importance == NotificationManager.IMPORTANCE_NONE) return false
-        val preview = NotificationCompat.Builder(ctx, TAG)
-            .calendarIcon(ctx)
-            .setCategory(Notification.CATEGORY_EVENT)
-            .setContentTitle("日程提醒预览")
-            .setContentText("这是测试通知，90秒后自动消失。")
-            .setOnlyAlertOnce(true)
-            .setTimeoutAfter(90000L)
-            .build()
-        manager.notify(TAG, ID, preview)
-        return true
-    }
-}
+    fun save(ctx: Context) = prefs(ctx).edit().putString(KEY, key).apply()
 
-internal fun Activity.setupNotificationIcons(binding: ActivitySettingsBinding) {
-    binding.moNotificationIconRow.setOnClickListener {
-        val sent = runCatching { IconPreview.post(this) }.getOrDefault(false)
-        val message = if (sent) "已试发通知，下拉查看效果" else "请在系统设置中允许日程日历发送测试通知"
-        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+    companion object {
+        private const val KEY = "notification_mask"
+        private fun prefs(ctx: Context) = ctx.getSharedPreferences("mo_display", Context.MODE_PRIVATE)
+        fun selected(ctx: Context): NotificationIcon {
+            val key = prefs(ctx).getString(KEY, null)
+            return entries.firstOrNull { it.key == key } ?: MONTH
+        }
     }
 }

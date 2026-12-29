@@ -32,9 +32,13 @@ interface BindingsDao {
 
 internal data class Stats(var pulled: Int = 0, var pushed: Int = 0, var conflicts: Int = 0, var skipped: Int = 0) {
     val notes = linkedSetOf<String>()
+    val reasons = linkedSetOf<String>()
+    val breakdown = mutableListOf<String>()
+    var completedBooks = 0
     var retry = false
     fun issue(title: String, reason: String, conflict: Boolean = false) {
         if (conflict) conflicts++ else skipped++
+        reasons.add(reason)
         notes.add(title.replace('\n', ' ').take(80).ifBlank { "未命名日程" } + " · " + reason)
     }
     override fun toString() = "接收${pulled}项，发送${pushed}项，冲突${conflicts}项，跳过${skipped}项"
@@ -447,6 +451,21 @@ class SyncWorker(context: Context, parameters: WorkerParameters) : Worker(contex
             return@synchronized Result.success()
 
         val started = android.os.SystemClock.elapsedRealtime()
+        fun finish(stats: Stats, waiting: Boolean): Result {
+            val now = System.currentTimeMillis()
+            val elapsed = android.os.SystemClock.elapsedRealtime() - started
+            val entry = SyncRecord.cloud(now, elapsed, trigger, stats, waiting)
+            val ok = entry.outcome == SyncOutcome.SUCCESS
+            val message = entry.outcome.message
+            SyncHistory.record(ctx, entry)
+            val edit = prefs.edit().putLong("last", now).putLong("durationMs", elapsed)
+                .putLong("attemptCount", prefs.getLong("attemptCount", 0) + 1)
+                .putString("details", if (ok) "" else stats.notes.take(100).joinToString("\n"))
+                .putString("status", message)
+            if (ok) edit.putLong("lastSuccess", now)
+            edit.apply()
+            return Result.success(workDataOf("summary" to message, "ok" to ok))
+        }
         try {
             val accounts = prefs.cloudAccounts()
             check(accounts.isNotEmpty())
@@ -460,22 +479,11 @@ class SyncWorker(context: Context, parameters: WorkerParameters) : Worker(contex
             stats.skipped += voice.skipped
             stats.conflicts += voice.conflicts
             stats.notes.addAll(voice.notes)
-            val waiting = SyncPlan.nextFailure(ctx, System.currentTimeMillis()) != null
-            val tail = if (waiting) "，失败的日历按同步间隔再试" else ""
-            val ok = stats.skipped == 0 && stats.conflicts == 0 && !waiting
-            val now = System.currentTimeMillis()
-            val edit = prefs.edit().putLong("last", now).putLong("durationMs", android.os.SystemClock.elapsedRealtime() - started)
-                .putLong("attemptCount", prefs.getLong("attemptCount", 0) + 1)
-                .putString("details", stats.notes.take(100).joinToString("\n"))
-                .putString("status", stats.toString() + tail)
-            if (ok) edit.putLong("lastSuccess", now)
-            edit.apply()
-            val message = syncSummary(prefs.cloudBooks().size, stats) + tail
-            Result.success(workDataOf("summary" to message, "ok" to ok))
+            stats.reasons.addAll(voice.reasons)
+            if (voice.conflicts > 0) stats.reasons.add("小布日程与本机修改冲突")
+            finish(stats, SyncPlan.nextFailure(ctx, System.currentTimeMillis()) != null)
         } catch (e: Exception) {
-            val message = errorText(e)
-            prefs.edit().putString("status", message).apply()
-            Result.success(workDataOf("summary" to message, "ok" to false))
+            finish(Stats().apply { issue("CalDAV", errorText(e)) }, false)
         } finally {
             // WorkManager's default retry starts at 30 seconds. Only our
             // interval-based, per-calendar deadlines may reattempt a failure.
@@ -507,14 +515,13 @@ internal fun Context.syncCloudAccounts(
             val client = Dav(owner.user, password, book.url, server = owner.server)
             return Sync(this, db, book.id, book.url, remote(book, client)).run()
         }
-        round?.run(owner, book, ::transfer) ?: transfer()
+        val name = book.name.replace('\n', ' ').take(48).ifBlank { "日历" }
+        val result = round?.run(owner, book, ::transfer) ?: transfer()
+        if (result.skipped == 0 && result.conflicts == 0 && !result.retry) result.completedBooks++
+        result.breakdown.add("$name · 下载${result.pulled}项，上传${result.pushed}项" +
+            if (result.skipped + result.conflicts > 0) "，有未完成项" else "")
+        result
     }
-}
-
-internal fun syncSummary(count: Int, stats: Stats): String = when {
-    stats.skipped > 0 || stats.conflicts > 0 -> stats.toString() + "。请在设置中查看详情"
-    stats.pulled + stats.pushed == 0 -> if (count == 1) "云日历已是最新" else "${count}个云日历均已是最新"
-    else -> "已同步${count}个日历，下载${stats.pulled}项，上传${stats.pushed}项"
 }
 
 internal fun syncBooks(books: List<CloudBook>, sync: (CloudBook) -> Stats) =
@@ -535,10 +542,14 @@ private fun <T> syncEach(items: List<T>, label: (T) -> String, sync: (T) -> Stat
             total.skipped += result.skipped
             total.conflicts += result.conflicts
             total.retry = total.retry || result.retry
+            total.completedBooks += result.completedBooks
+            total.reasons.addAll(result.reasons)
+            total.breakdown.addAll(result.breakdown)
             if (items.size > 1) total.notes.add(name + " · " + result)
             result.notes.forEach { total.notes.add(name + " · " + it) }
         } catch (e: Exception) {
             total.issue(name, errorText(e))
+            if (item is CloudBook) total.breakdown.add(name.replace('\n', ' ').take(48) + " · 失败")
             if (e is IOException && (e !is HttpFailure || e.code >= 500 || e.code in listOf(408, 429))) total.retry = true
         }
     }

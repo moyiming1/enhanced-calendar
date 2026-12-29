@@ -178,8 +178,7 @@ class SettingsActivity : SimpleActivity() {
         setupCustomizeColors()
         setupChineseCalendar(binding)
         binding.moManageHolidays.setOnClickListener { manageHolidays() }
-        setupLauncherIcons(binding)
-        setupNotificationIcons(binding)
+        setupIconSettings(binding)
         setupCustomizeNotifications()
         setupUseEnglish()
         setupLanguage()
@@ -412,6 +411,7 @@ class SettingsActivity : SimpleActivity() {
                 setUpVoiceUpload(binding)
             }
         }
+        moSyncHistory.setOnClickListener { showSyncHistory() }
         settingsMoConnect.setOnClickListener {
             startActivity(android.content.Intent(this@SettingsActivity, org.fossify.calendar.mo.AccountActivity::class.java))
         }

@@ -12,11 +12,15 @@ import java.util.concurrent.TimeUnit
 
 @RunWith(AndroidJUnit4::class)
 class ScheduleTest {
-    @Test fun manualResultsIncludeBothDirectionsAndNeverHidePartialErrors() {
-        assertEquals("2个云日历均已是最新", syncSummary(2, Stats()))
-        assertEquals("已同步2个日历，下载3项，上传1项", syncSummary(2, Stats(pulled = 3, pushed = 1)))
-        assertTrue(syncSummary(2, Stats(pulled = 1, skipped = 1)).contains("跳过1项"))
-        assertTrue(syncSummary(2, Stats(conflicts = 1)).contains("冲突1项"))
+    @Test fun successIsBriefWhilePartialErrorsAreNeverReportedAsSuccess() {
+        fun result(stats: Stats) = SyncRecord.cloud(123L, 45L, Trigger.MANUAL, stats, false)
+        assertEquals("已完成同步", result(Stats()).outcome.message)
+        val moved = result(Stats(pulled = 3, pushed = 1))
+        assertEquals("已完成同步", moved.outcome.message)
+        assertTrue(moved.detail.contains("下载3项") && moved.detail.contains("上传1项"))
+        assertEquals(SyncOutcome.PARTIAL, result(Stats(pulled = 1, skipped = 1)).outcome)
+        assertEquals(SyncOutcome.PARTIAL, result(Stats(conflicts = 1)).outcome)
+        assertEquals(SyncOutcome.FAILED, result(Stats(skipped = 1)).outcome)
     }
 
     @Test fun repeatedManualTapsShareOneJobEvenInManualOnlyMode() {
