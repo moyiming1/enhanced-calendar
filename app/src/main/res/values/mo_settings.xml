@@ -1,0 +1,29 @@
+<resources>
+    <style name="MoSettingsPage">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:paddingHorizontal">16dp</item>
+        <item name="android:paddingBottom">28dp</item>
+        <item name="android:visibility">gone</item>
+    </style>
+    <style name="MoSettingsGroup" parent="MoGroup">
+        <item name="android:layout_marginTop">0dp</item>
+    </style>
+    <style name="MoSettingsHeading">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingHorizontal">12dp</item>
+        <item name="android:paddingTop">20dp</item>
+        <item name="android:paddingBottom">7dp</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/mo_hint</item>
+        <item name="android:accessibilityHeading">true</item>
+    </style>
+    <style name="MoSettingsNote" parent="MoSettingsHeading">
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:paddingBottom">0dp</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:accessibilityHeading">false</item>
+    </style>
+</resources>

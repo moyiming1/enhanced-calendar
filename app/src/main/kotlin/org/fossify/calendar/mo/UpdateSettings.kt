@@ -24,7 +24,7 @@ import kotlinx.coroutines.withContext
 import org.fossify.calendar.BuildConfig
 import org.fossify.calendar.R
 import org.fossify.calendar.activities.SettingsActivity
-import org.fossify.calendar.databinding.ActivitySettingsBinding
+import org.fossify.calendar.databinding.ActivitySettingsHomeBinding
 import java.io.File
 import java.io.IOException
 
@@ -79,7 +79,7 @@ internal class UpdateModel(app: Application) : AndroidViewModel(app) {
     }
 }
 
-internal fun SettingsActivity.setupAppUpdate(binding: ActivitySettingsBinding) {
+internal fun SettingsActivity.setupAppUpdate(binding: ActivitySettingsHomeBinding) {
     val model = ViewModelProvider(this)[UpdateModel::class.java]
     val version = "v" + BuildConfig.VERSION_NAME.substringAfterLast("-mo")
     binding.moUpdateVersion.text = "日程日历 $version"

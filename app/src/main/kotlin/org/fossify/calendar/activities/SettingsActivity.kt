@@ -16,6 +16,8 @@ import com.google.android.material.timepicker.MaterialTimePicker
 import com.google.android.material.timepicker.TimeFormat
 import org.fossify.calendar.R
 import org.fossify.calendar.databinding.ActivitySettingsBinding
+import org.fossify.calendar.databinding.ActivitySettingsHomeBinding
+import android.widget.LinearLayout
 import org.fossify.calendar.dialogs.ExportEventsDialog
 import org.fossify.calendar.dialogs.ManageAutomaticBackupsDialog
 import org.fossify.calendar.dialogs.ManageSyncedCalendarsDialog
@@ -89,7 +91,6 @@ import org.fossify.commons.extensions.getFileOutputStream
 import org.fossify.commons.extensions.getFontSizeText
 import org.fossify.commons.extensions.getFormattedMinutes
 import org.fossify.commons.extensions.getProperBackgroundColor
-import org.fossify.commons.extensions.getProperPrimaryColor
 import org.fossify.commons.extensions.getTimePickerDialogTheme
 import org.fossify.commons.extensions.hideKeyboard
 import org.fossify.commons.extensions.isDynamicTheme
@@ -158,110 +159,123 @@ class SettingsActivity : SimpleActivity() {
 
     private var calendarsToExport = listOf<Long>()
 
+    // Each detail screen has its own scroll position and normal Android back stack.
+    // The index never inflates the individual settings or starts their database reads.
+    private val page by lazy { SettingsPage.from(intent) }
+    private val home by viewBinding(ActivitySettingsHomeBinding::inflate)
     private val binding by viewBinding(ActivitySettingsBinding::inflate)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(binding.root)
-
-        setupEdgeToEdge(padBottomSystem = listOf(binding.settingsNestedScrollview))
-        setupAppUpdate(binding)
+        val section = page
+        if (section == null) {
+            setContentView(home.root)
+            setupEdgeToEdge(padBottomSystem = listOf(home.settingsNestedScrollview))
+            setupSettingsIndex(home)
+            setupAppUpdate(home)
+        } else {
+            setContentView(binding.root)
+            setupEdgeToEdge(padBottomSystem = listOf(binding.settingsNestedScrollview))
+            binding.settingsHolder.findViewById<LinearLayout>(section.container).visibility = android.view.View.VISIBLE
+        }
     }
 
     override fun onResume() {
         super.onResume()
-        setupTopAppBar(topAppBar = binding.settingsAppbar, navigationIcon = NavigationIcon.Arrow)
-        setupSettingItems()
+        val section = page
+        val bar = if (section == null) home.settingsAppbar else binding.settingsAppbar
+        val toolbar = if (section == null) home.settingsToolbar else binding.settingsToolbar
+        setupTopAppBar(topAppBar = bar, navigationIcon = NavigationIcon.Arrow)
+        toolbar.title = section?.title ?: getString(org.fossify.commons.R.string.settings)
+        toolbar.moStyle()
+        val scroll = if (section == null) home.settingsNestedScrollview else binding.settingsNestedScrollview
+        scroll.setBackgroundColor(getColor(R.color.mo_page))
+        if (section != null) setupSettingItems()
     }
 
     private fun setupSettingItems() {
-        setupCustomizeColors()
-        setupChineseCalendar(binding)
-        binding.moManageHolidays.setOnClickListener { manageHolidays() }
-        setupIconSettings(binding)
-        setupCustomizeNotifications()
-        setupUseEnglish()
-        setupLanguage()
-        setupManageCalendars()
-        setupManageQuickFilterCalendars()
-        setupHourFormat()
-        setupAllowCreatingTasks()
-        setupStartWeekOn()
-        setupHighlightWeekends()
-        setupHighlightWeekendsColor()
-        setupDeleteAllEvents()
-        setupDisplayDescription()
-        setupReplaceDescription()
-        setupWeekNumbers()
-        setupShowGrid()
-        setupWeeklyStart()
-        setupMidnightSpanEvents()
-        setupAllowCustomizeDayCount()
-        setupStartWeekWithCurrentDay()
-        setupVibrate()
-        setupReminderSound()
-        setupReminderAudioStream()
-        setupUseSameSnooze()
-        setupLoopReminders()
-        setupSnoozeTime()
-        setupCaldavSync()
-        setupDefaultStartTime()
-        setupDefaultDuration()
-        setupDefaultCalendar()
-        setupPullToRefresh()
-        setupDefaultReminder()
-        setupDefaultReminder1()
-        setupDefaultReminder2()
-        setupDefaultReminder3()
-        setupDisplayPastEvents()
-        setupFontSize()
-        setupCustomizeWidgetColors()
-        setupViewToOpenFromListWidget()
-        setupDimEvents()
-        setupDimCompletedTasks()
-        setupAllowChangingTimeZones()
-        updateTextColors(binding.settingsHolder)
-
-        setupEnableAutomaticBackups()
-        setupManageAutomaticBackups()
-        setupExportEvents()
-        setupImportEvents()
-        setupExportSettings()
-        setupImportSettings()
-
-        arrayOf(
-            binding.settingsColorCustomizationSectionLabel,
-            binding.settingsGeneralSettingsLabel,
-            binding.settingsRemindersLabel,
-            binding.settingsCaldavLabel,
-            binding.settingsNewEventsLabel,
-            binding.settingsWeeklyViewLabel,
-            binding.settingsMonthlyViewLabel,
-            binding.settingsEventListsLabel,
-            binding.settingsWidgetsLabel,
-            binding.settingsEventsLabel,
-            binding.settingsTasksLabel,
-            binding.settingsBackupsLabel,
-            binding.settingsMigratingLabel
-        ).forEach {
-            it.setTextColor(getProperPrimaryColor())
+        val section = page ?: return
+        when (section) {
+            SettingsPage.APPEARANCE -> {
+                setupCustomizeColors()
+                setupIconSettings(binding)
+                setupUseEnglish()
+                setupLanguage()
+                setupCloudAccounts()
+                showDeviceSettings(binding)
+            }
+            SettingsPage.REMINDERS -> {
+                binding.moSyncHistory.setOnClickListener { showSyncHistory() }
+                binding.moManageHolidays.setOnClickListener { manageHolidays() }
+                setupChineseCalendar(binding)
+                showDeviceSettings(binding)
+                setupCustomizeNotifications()
+                setupVibrate()
+                setupReminderSound()
+                setupReminderAudioStream()
+                setupUseSameSnooze()
+                setupLoopReminders()
+                setupSnoozeTime()
+                setupDefaultReminder()
+                setupDefaultReminder1()
+                setupDefaultReminder2()
+                setupDefaultReminder3()
+            }
+            SettingsPage.CALENDAR -> {
+                setupManageCalendars()
+                setupManageQuickFilterCalendars()
+                setupChineseCalendar(binding)
+                setupHourFormat()
+                setupStartWeekOn()
+                setupHighlightWeekends()
+                setupHighlightWeekendsColor()
+                setupWeekNumbers()
+                setupShowGrid()
+                setupWeeklyStart()
+                setupMidnightSpanEvents()
+                setupAllowCustomizeDayCount()
+                setupStartWeekWithCurrentDay()
+            }
+            SettingsPage.EVENTS -> {
+                setupDefaultStartTime()
+                setupDefaultDuration()
+                setupDefaultCalendar()
+                setupAllowChangingTimeZones()
+                setupDisplayPastEvents()
+                setupDisplayDescription()
+                setupReplaceDescription()
+                setupDimEvents()
+                setupAllowCreatingTasks()
+                setupDimCompletedTasks()
+            }
+            SettingsPage.WIDGETS -> {
+                showDeviceSettings(binding)
+                setupFontSize()
+                setupCustomizeWidgetColors()
+                setupViewToOpenFromListWidget()
+            }
+            SettingsPage.ASSISTANT -> refreshCalendarConnections()
+            SettingsPage.DATA -> {
+                setupEnableAutomaticBackups()
+                setupManageAutomaticBackups()
+                setupExportEvents()
+                setupImportEvents()
+                setupExportSettings()
+                setupImportSettings()
+                setupDeleteAllEvents()
+            }
         }
-        binding.settingsToolbar.moStyle()
-        binding.settingsNestedScrollview.setBackgroundColor(getColor(R.color.mo_page))
-        styleSettings(binding.settingsHolder)
-        showDeviceSettings(binding)
-        binding.moFrequencyNote.setPadding(dp(12), dp(8), dp(12), dp(4))
-        binding.moDeviceNote.setPadding(dp(12), dp(8), dp(12), dp(4))
+        val content = binding.settingsHolder.findViewById<LinearLayout>(section.container)
+        updateTextColors(content)
+        styleSettings(content)
         binding.moAppearanceValue.setTextColor(getColor(R.color.mo_hint))
         binding.settingsMoConnect.setTextColor(getColor(R.color.mo_red))
-    }
-
-    override fun onPause() {
-        super.onPause()
+        binding.settingsDeleteAllEvents.setTextColor(getColor(R.color.mo_red))
     }
 
     override fun onStop() {
         super.onStop()
+        if (page != SettingsPage.REMINDERS && page != SettingsPage.DATA) return
         val reminders = sortedSetOf(
             config.defaultReminder1,
             config.defaultReminder2,
@@ -361,7 +375,6 @@ class SettingsActivity : SimpleActivity() {
                 updatingHolidays = false
                 if (isDestroyed || isFinishing) return@runOnUiThread
                 toast(if (result == ImportResult.IMPORT_FAIL) R.string.importing_holidays_failed else R.string.holidays_updated)
-                setupManageQuickFilterCalendars()
             }
         }
     }
@@ -398,7 +411,7 @@ class SettingsActivity : SimpleActivity() {
         }
     }
 
-    private fun setupCaldavSync() = binding.apply {
+    private fun setupCloudAccounts() = binding.apply {
         settingsMoConnect.text = if (account.hasCloudAccounts) "管理账户与立即同步" else getString(R.string.mo_connect)
         fun showFrequency() {
             moFrequencyValue.text = SyncFrequency.label(this@SettingsActivity) + "  ›"
@@ -406,18 +419,16 @@ class SettingsActivity : SimpleActivity() {
         }
         showFrequency()
         moFrequencyRow.setOnClickListener {
-            SyncFrequency.choose(this@SettingsActivity) {
-                showFrequency()
-                setUpVoiceUpload(binding)
-            }
+            SyncFrequency.choose(this@SettingsActivity) { showFrequency() }
         }
-        moSyncHistory.setOnClickListener { showSyncHistory() }
         settingsMoConnect.setOnClickListener {
             startActivity(android.content.Intent(this@SettingsActivity, org.fossify.calendar.mo.AccountActivity::class.java))
         }
+    }
+
+    private fun setupSystemCalendars() = binding.apply {
         val count = config.getSyncedCalendarIdsAsList().size
         setUpVoiceUpload(binding)
-        moPhoneNote.setPadding(dp(12), dp(8), dp(12), dp(4))
         moPhoneStatus.text = when {
             count > 0 && !PhoneCalendars.allowed(this@SettingsActivity) -> "日历权限未开启，轻点重新授权"
             config.caldavSync && count > 0 -> "已连接${count}个日历，轻点管理"
@@ -440,7 +451,10 @@ class SettingsActivity : SimpleActivity() {
         }
     }
 
-    internal fun refreshCalendarConnections() = setupCaldavSync()
+    internal fun refreshCalendarConnections() {
+        setupSystemCalendars()
+        setupPullToRefresh()
+    }
 
     internal fun requestVoicePermission(ready: () -> Unit) {
         if (PhoneCalendars.allowed(this)) return ready()
@@ -462,7 +476,6 @@ class SettingsActivity : SimpleActivity() {
     }
 
     private fun setupPullToRefresh() = binding.apply {
-        settingsCaldavLabel.beVisibleIf(config.caldavSync)
         settingsCaldavPullToRefreshHolder.beVisibleIf(config.caldavSync)
         settingsCaldavPullToRefresh.isChecked = config.pullToRefresh
         settingsCaldavPullToRefreshHolder.setOnClickListener {
@@ -483,9 +496,7 @@ class SettingsActivity : SimpleActivity() {
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 binding.moPhoneRow.isEnabled = true
-                setupCaldavSync()
-                setupPullToRefresh()
-                updateDefaultCalendarText()
+                refreshCalendarConnections()
                 if (result.isFailure) toast("系统日历暂时无法读取，请检查日历权限后重试")
                 else toast(if (ids.isEmpty()) "已断开，系统原件已保留" else "系统日历已连接")
             }
@@ -1030,8 +1041,8 @@ class SettingsActivity : SimpleActivity() {
     }
 
     private fun setupDefaultCalendar() = binding.apply {
-        updateDefaultCalendarText()
         settingsDefaultCalendar.text = getString(R.string.last_used_one)
+        updateDefaultCalendarText()
         settingsDefaultCalendarHolder.setOnClickListener {
             SelectCalendarDialog(
                 activity = this@SettingsActivity,
@@ -1043,7 +1054,6 @@ class SettingsActivity : SimpleActivity() {
                 showManageCalendars = false
             ) {
                 chooseDefault(it.id!!)
-                setUpVoiceUpload(binding)
                 updateDefaultCalendarText()
             }
         }
@@ -1072,7 +1082,7 @@ class SettingsActivity : SimpleActivity() {
 
     private fun setupEnableAutomaticBackups() = binding.apply {
         settingsBackupsLabel.beVisibleIf(isRPlus())
-        settingsBackupsDivider.beVisibleIf(isRPlus())
+        autoBackupGroup.beVisibleIf(isRPlus())
         settingsEnableAutomaticBackupsHolder.beVisibleIf(isRPlus())
         settingsEnableAutomaticBackups.isChecked = config.autoBackup
         settingsEnableAutomaticBackupsHolder.setOnClickListener {

@@ -15,27 +15,27 @@ Add the **4×2** or **4×3** widget and tap a date to see its events. Each widge
 
 [Download the latest Android APK](https://github.com/moyiming1/enhanced-calendar/releases/latest/download/EnhancedCalendar.apk) · [Release notes and versioned files](https://github.com/moyiming1/enhanced-calendar/releases/latest)
 
-Tap the gear in the top right, then **Download latest** (设置 → 下载最新版). On v26, open Settings from **More** (更多). The app checks GitHub only when you tap. If a newer version is available, it downloads the APK and checks its size, SHA-256, package name, version and signing certificate before opening the Android installer. Allow installation from 日程日历 if prompted, then confirm the update. Install over your existing signed release to keep your data. Builds signed with other keys cannot use these updates.
+Tap the gear in the top right, then **Download latest** at the bottom of Settings (设置 → 下载最新版). On v26, open Settings from **More** (更多). The app checks GitHub only when you tap. If a newer version is available, it downloads the APK and checks its size, SHA-256, package name, version and signing certificate before opening the Android installer. Allow installation from 日程日历 if prompted, then confirm the update. Install over your existing signed release to keep your data. Builds signed with other keys cannot use these updates.
 
 ## Sync your calendars
 
-1. Open **Settings → Add CalDAV account** (设置 → 添加CalDAV账户). Enter your server's HTTPS CalDAV endpoint and credentials.
-2. Choose which calendars to sync in both directions. **Sync all** includes new writable calendars automatically. To add another account, open **管理账户与立即同步** in Settings.
-3. Choose a default calendar for new events. Set a sync interval from 15 minutes to one day, or choose manual sync. Tap the sync icon at the top of the main screen to sync all enabled calendars immediately.
+1. Open **Settings → Appearance → Add CalDAV account** (设置 → 外观 → 添加CalDAV账户). Enter your server's HTTPS CalDAV endpoint and credentials.
+2. Choose which calendars to sync in both directions. **Sync all** includes new writable calendars automatically. To add another account, open **设置 → 外观 → 管理账户与立即同步**.
+3. Choose a default calendar under **Settings → Events and tasks** (设置 → 日程与任务). In **Appearance** (外观), set a sync interval from 15 minutes to one day, or choose manual sync. Tap the sync icon at the top of the main screen to sync all enabled calendars immediately.
 
 With automatic sync enabled, edits queue for upload immediately. If the server is unreachable, changes stay on the device and the next automatic attempt waits for the selected interval. You can still sync manually. Open **管理账户与立即同步 → 同步诊断** to see the next scheduled check. Android may defer background work.
 
-A successful sync shows **已完成同步**. Open **Settings → Sync history** (设置 → 同步记录) and tap a result to see what triggered it, how long it took, upload and download counts, and any issues. The app keeps the last 30 results on the device.
+A successful sync shows **已完成同步**. Open **Settings → Reminders → Sync history** (设置 → 提醒 → 同步记录) and tap a result to see what triggered it, how long it took, upload and download counts, and any issues. The app keeps the last 30 results on the device.
 
 On compatible servers, the app uses WebDAV sync tokens to request only changed resources. It falls back to a calendar index if the token expires or the server lacks support.
 
-No separate sync app is required. On compatible ColorOS devices, you can let the app copy new Xiaobu events from the system calendar to your default calendar. If you select **全部新增**, this includes events created by other apps in the same source calendar.
+No separate sync app is required. On compatible ColorOS devices, open **设置 → 小布与系统日历** to let the app copy new Xiaobu events from the system calendar to your default calendar. If you select **全部新增**, this includes events created by other apps in the same source calendar.
 
 ## Calendar controls
 
-Use the bottom bar to return to today, switch views or add an event. In the month grid, the lunar date has its own line. A count such as **+3** means three more events are available. Tap that date to see them. The top bar contains sync, search and settings. Holiday management is in Settings.
+Use the bottom bar to return to today, switch views or add an event. In the month grid, the lunar date has its own line. A count such as **+3** means three more events are available. Tap that date to see them. The top bar contains sync, search and settings. Holiday management and holiday updates are at the bottom of **Settings → Reminders** (设置 → 提醒).
 
-In **Settings → App and notification icons** (设置 → 应用与通知图标), choose the two icons independently and tap **完成**. Android may tint the notification icon or display the app icon.
+In **Settings → Appearance → App and notification icons** (设置 → 外观 → 应用与通知图标), choose the two icons independently and tap **完成**. Android may tint the notification icon or display the app icon.
 
 ## Week view
 

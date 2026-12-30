@@ -83,44 +83,25 @@ fun com.google.android.material.appbar.MaterialToolbar.moStyle() {
 }
 
 fun android.app.Activity.styleSettings(holder: android.widget.LinearLayout) {
-    holder.setBackgroundColor(getColor(R.color.mo_page))
-    holder.setPadding(dp(16), 0, dp(16), dp(28))
-    val sections = mutableListOf<View>()
-    fun finishGroup() {
-        if (sections.isEmpty()) return
-        val radius = dp(13).toFloat()
-        sections.forEachIndexed { index, row ->
-            val a = if (index == 0) radius else 0f
-            val b = if (index == sections.lastIndex) radius else 0f
-            val shape = android.graphics.drawable.GradientDrawable().apply {
-                setColor(getColor(R.color.mo_card_surface))
-                cornerRadii = floatArrayOf(a,a,a,a,b,b,b,b)
+    // The group owns its rounded outline so hiding a dependent row cannot leave
+    // the previous row with square corners or an extra separator.
+    for (index in 0 until holder.childCount) {
+        when (val block = holder.getChildAt(index)) {
+            is TextView -> block.setTextColor(getColor(R.color.mo_hint))
+            is android.widget.LinearLayout -> {
+                block.clipToOutline = true
+                for (i in 0 until block.childCount) {
+                    block.getChildAt(i).apply {
+                        minimumHeight = dp(48)
+                        background = android.graphics.drawable.RippleDrawable(
+                            android.content.res.ColorStateList.valueOf(0x20777777), null,
+                            android.graphics.drawable.ColorDrawable(Color.WHITE)
+                        )
+                    }
+                }
             }
-            row.background = android.graphics.drawable.RippleDrawable(
-                android.content.res.ColorStateList.valueOf(0x20777777), shape, null)
-            row.minimumHeight = dp(48)
-            (row.layoutParams as android.view.ViewGroup.MarginLayoutParams).bottomMargin = if (b == 0f) 1 else 0
         }
-        sections.clear()
     }
-    for (i in 0 until holder.childCount) {
-        val row = holder.getChildAt(i)
-        if (row.visibility == View.GONE) {
-            if (row.id != View.NO_ID && resources.getResourceEntryName(row.id).endsWith("_divider")) finishGroup()
-            continue
-        }
-        if (row is TextView && row.id != R.id.settings_mo_connect) {
-            finishGroup()
-            row.textSize = 14f
-            row.setTypeface(android.graphics.Typeface.DEFAULT)
-            row.setTextColor(getColor(R.color.mo_hint))
-            row.setPadding(dp(12), dp(19), dp(12), dp(7))
-        } else if (row.id != View.NO_ID && resources.getResourceEntryName(row.id).endsWith("_divider")) {
-            row.visibility = View.GONE
-            finishGroup()
-        } else sections.add(row)
-    }
-    finishGroup()
     fun applySwitches(view: View) {
         if (view is android.widget.CompoundButton) view.styleToggle()
         if (view is android.view.ViewGroup) for (i in 0 until view.childCount) applySwitches(view.getChildAt(i))
