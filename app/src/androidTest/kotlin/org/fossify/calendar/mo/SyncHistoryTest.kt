@@ -47,6 +47,23 @@ class SyncHistoryTest {
         assertEquals(SyncOutcome.SUCCESS, SyncRecord.cloud(12, 1, Trigger.EDIT, Stats(pushed = 1), true).outcome)
     }
 
+    @Test fun actionableListIsBoundedAndClearsOnlyTheRepairedCalendar() {
+        val store = ctx.getSharedPreferences("test_sync_issues", 0)
+        try {
+            val item = SyncIssue("title\n" + "a".repeat(90), "缺少开始时间")
+            SyncIssues.save(store, 11, List(120) { item })
+            SyncIssues.save(store, 12, listOf(SyncIssue("local", "invalid", 42)))
+            val rows = SyncIssues.read(store, 11)
+            assertEquals(SyncIssues.LIMIT, rows.size)
+            assertTrue(rows.all { it.localId == null && it.title.length == 80 && '\n' !in it.title })
+            SyncIssues.save(store, 11, emptyList())
+            assertFalse(store.contains(SyncIssues.key(11)))
+            assertEquals(42L, SyncIssues.read(store, 12).single().localId)
+        } finally {
+            store.edit().clear().commit()
+        }
+    }
+
     @Test fun triggerLabelsAndMixedResultsAreDistinct() {
         val stats = Stats(skipped = 1).apply { completedBooks = 1 }
         val entries = Trigger.entries.map { SyncRecord.cloud(100, 12, it, stats, true) }

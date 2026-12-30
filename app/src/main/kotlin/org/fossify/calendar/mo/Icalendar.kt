@@ -10,7 +10,21 @@ import java.util.UUID
 
 internal object Icalendar {
     private val day = DateTimeFormatter.BASIC_ISO_DATE
-    private val clock = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss", java.util.Locale.ROOT)
+    private val clock = DateTimeFormatter.ofPattern("uuuuMMdd'T'HHmmss", java.util.Locale.ROOT)
+        .withResolverStyle(java.time.format.ResolverStyle.STRICT)
+    private val alternate = Regex("([0-9]{4}-[0-9]{2}-[0-9]{2}|[0-9]{8})(?:[Tt]([0-9]{2}:?[0-9]{2}(?::?[0-9]{2})?)([Zz]?))?")
+
+    // Normalize only unambiguous spellings. Keep the original DAV body for future edits.
+    internal fun dateValue(raw: String): String {
+        val value = raw.trim()
+        if ((value.length == 8 || value.length == 15 || value.length == 16 && value.endsWith('Z')) &&
+            '-' !in value && ':' !in value && 't' !in value) return value
+        val match = alternate.matchEntire(value) ?: return value
+        val (date, time, suffix) = match.destructured
+        val compact = date.replace("-", "")
+        if (time.isEmpty()) return compact
+        return compact + "T" + time.replace(":", "").padEnd(6, '0') + suffix.uppercase()
+    }
     private val zone get() = ZoneId.systemDefault()
     private fun local(ts: Long) = Instant.ofEpochSecond(ts).atZone(zone)
     private fun utc(ts: Long) = clock.format(Instant.ofEpochSecond(ts).atZone(ZoneOffset.UTC)) + "Z"
@@ -39,7 +53,7 @@ internal object Icalendar {
     }
     internal fun inZone(ts: Long, tz: ZoneId) = Instant.ofEpochSecond(ts).atZone(tz)
     private fun resolveZone(line: String, all: List<String>): ZoneId {
-        if (valueOf(line).endsWith("Z")) return ZoneId.of("UTC")
+        if (valueOf(line).trimEnd().endsWith("Z", true)) return ZoneId.of("UTC")
         val id = Regex("(?i);TZID=(?:\"([^\"]+)\"|([^;:]+))").find(line)?.let {
             it.groupValues[1].ifEmpty { it.groupValues[2] }
         } ?: return zone
@@ -58,9 +72,10 @@ internal object Icalendar {
     }
 
     internal fun timestamp(s: String, parameters: String, all: List<String> = emptyList()): Long {
-        if (s.length == 8) return LocalDate.parse(s, day).atStartOfDay(zone).toEpochSecond()
-        val tz = if (s.endsWith("Z")) ZoneOffset.UTC else resolveZone(parameters, all)
-        return LocalDateTime.parse(s.removeSuffix("Z"), clock).atZone(tz).toEpochSecond()
+        val value = dateValue(s)
+        if (value.length == 8) return LocalDate.parse(value, day).atStartOfDay(zone).toEpochSecond()
+        val tz = if (value.endsWith("Z")) ZoneOffset.UTC else resolveZone(parameters, all)
+        return LocalDateTime.parse(value.removeSuffix("Z"), clock).atZone(tz).toEpochSecond()
     }
 
     internal fun at(key: String, ts: Long, tz: ZoneId): String =
@@ -100,9 +115,11 @@ internal object Icalendar {
         }
         fun prop(key: String) = main.firstOrNull { name(it) == key }
         fun value(key: String) = prop(key)?.let(::valueOf).orEmpty()
-        require(value("UID").isNotBlank())
-        val start = timestamp(value("DTSTART"), prop("DTSTART")!!, all)
-        val whole = value("DTSTART").length == 8
+        if (value("UID").isBlank()) throw InvalidEvent("缺少日程唯一标识（UID）")
+        val startLine = prop("DTSTART")?.takeIf { valueOf(it).isNotBlank() } ?: throw InvalidEvent("缺少开始时间")
+        val startValue = dateValue(valueOf(startLine))
+        val start = timestamp(startValue, startLine, all)
+        val whole = startValue.length == 8
         val endExclusive = when {
             prop("DTEND") != null -> timestamp(value("DTEND"), prop("DTEND")!!, all)
             prop("DURATION") != null -> start + Parser().parseDurationSeconds(value("DURATION"))
@@ -110,10 +127,10 @@ internal object Icalendar {
             else -> start
         }
         val end = if (whole) (if (endExclusive <= start) local(start) else local(endExclusive).minusDays(1)).withHour(12).toEpochSecond() else endExclusive
-        require(end >= start)
+        if (endExclusive < start || end < start) throw InvalidEvent("结束时间早于开始时间")
         val event = Event(null, start, end, unescape(value("SUMMARY")), unescape(value("LOCATION")),
             unescape(value("DESCRIPTION")), calendarId = calendar, flags = if (whole) FLAG_ALL_DAY else 0,
-            importId = "mo-" + UUID.randomUUID(), timeZone = if (whole) zone.id else resolveZone(prop("DTSTART")!!, all).id, lastUpdated = System.currentTimeMillis(),
+            importId = "mo-" + UUID.randomUUID(), timeZone = if (whole) zone.id else resolveZone(startLine, all).id, lastUpdated = System.currentTimeMillis(),
             reminder1Minutes = reminders.getOrNull(0) ?: REMINDER_OFF,
             reminder2Minutes = reminders.getOrNull(1) ?: REMINDER_OFF,
             reminder3Minutes = reminders.getOrNull(2) ?: REMINDER_OFF,
@@ -121,7 +138,9 @@ internal object Icalendar {
             accessLevel = when (value("CLASS")) { "PRIVATE" -> 2; "CONFIDENTIAL" -> 1; "PUBLIC" -> 3; else -> 0 },
             status = when (value("STATUS")) { "CANCELLED" -> 2; "TENTATIVE" -> 0; else -> 1 })
         if (prop("RRULE") != null) {
-            val raw = value("RRULE").uppercase()
+            val raw = value("RRULE").uppercase().split(';').joinToString(";") {
+                if (it.startsWith("UNTIL=")) "UNTIL=" + dateValue(it.substringAfter('=')) else it
+            }
             val fields = raw.split(';').associate { it.substringBefore('=') to it.substringAfter('=') }
             val position = fields["BYSETPOS"]
             val normalized = if (position != null && position in listOf("-1", "1", "2", "3", "4") &&
@@ -141,8 +160,13 @@ internal object Icalendar {
                 event.title = "【只读·仅首项】" + event.title
                 return event
             }
-            val repeat = Parser().parseRepeatInterval(rule.joinToString(";"), start)
-            require(repeat.repeatInterval > 0 && repeat.repeatLimit >= -100000)
+            val repeat = try {
+                Parser().parseRepeatInterval(rule.joinToString(";"), start)
+            } catch (_: IllegalArgumentException) {
+                throw InvalidEvent("重复间隔、次数或截止日期无效")
+            }
+            if (repeat.repeatInterval <= 0 || repeat.repeatLimit < -100000)
+                throw InvalidEvent("重复间隔或次数超出范围")
             event.repeatInterval = repeat.repeatInterval
             event.repeatRule = repeat.repeatRule
             event.repeatLimit = repeat.repeatLimit
@@ -169,7 +193,8 @@ internal object Icalendar {
         }
         result["RRULE"] = Parser().getRepeatCode(e).let { if (it.isEmpty()) emptyList() else listOf("RRULE:$it") }
         result["EXDATE"] = e.repetitionExceptions.map {
-            if (whole) "EXDATE;VALUE=DATE:$it" else "EXDATE:" + utc(LocalDate.parse(it, day)
+            val date = LocalDate.parse(dateValue(it), day)
+            if (whole) "EXDATE;VALUE=DATE:" + day.format(date) else "EXDATE:" + utc(date
                 .atTime(inZone(e.startTS, tz).toLocalTime()).atZone(tz).toEpochSecond())
         }
         result["STATUS"] = listOf("STATUS:" + when (e.status) { 2 -> "CANCELLED"; 0 -> "TENTATIVE"; else -> "CONFIRMED" })

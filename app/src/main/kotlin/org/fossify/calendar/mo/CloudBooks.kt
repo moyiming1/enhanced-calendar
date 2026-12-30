@@ -108,6 +108,7 @@ private fun Context.saveAccounts(accounts: List<CloudAccount>, defaultId: Long?,
     val fallback = defaultId ?: account.getLong("id", -1L)
     if (fallback in ids) edit.putLong("id", fallback) else edit.remove("id")
     for (book in removed) {
+        edit.remove(SyncIssues.key(book.id))
         edit.remove("approved:" + book.id).remove("restore:" + book.id)
         edit.remove("failed:${book.id}").remove("edit:${book.id}").remove("ok:${book.id}")
     }

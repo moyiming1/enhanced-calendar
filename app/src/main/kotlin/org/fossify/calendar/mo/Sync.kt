@@ -34,6 +34,16 @@ internal data class Stats(var pulled: Int = 0, var pushed: Int = 0, var conflict
     val notes = linkedSetOf<String>()
     val reasons = linkedSetOf<String>()
     val breakdown = mutableListOf<String>()
+    var formatSkipped = 0
+    val pendingItems = mutableListOf<SyncIssue>()
+    fun format(title: String, reason: String, localId: Long? = null) {
+        issue(title, reason)
+        formatSkipped++
+        remember(SyncIssue(title, reason, localId))
+    }
+    fun remember(item: SyncIssue) {
+        if (pendingItems.size < SyncIssues.LIMIT) pendingItems.add(item)
+    }
     var completedBooks = 0
     var retry = false
     fun issue(title: String, reason: String, conflict: Boolean = false) {
@@ -87,7 +97,7 @@ internal class Sync(
     }
 
     private fun Binding.matches(resource: Resource?): Boolean {
-        if (resource == null) return false
+        if (resource == null || resource.incomplete) return false
         if (!etag.startsWith("W/") && !resource.etag.startsWith("W/")) return etag == resource.etag
         // REPORT and PUT may pass through different proxies. Only a full
         // comparison can establish an unchanged body across weak validators.
@@ -97,7 +107,7 @@ internal class Sync(
     private fun guard(known: List<Binding>, rows: List<Event>, server: Map<String, Resource>) {
         val present = rows.mapTo(hashSetOf()) { it.id }
         missingAtStart = known.filter { it.eventId !in present }.mapTo(hashSetOf()) { it.eventId }
-        val deletes = known.filter { it.eventId in missingAtStart && server[it.href] != null &&
+        val deletes = known.filter { it.eventId in missingAtStart && server[it.href]?.incomplete == false &&
             (it.etag.isEmpty() || it.matches(server[it.href])) }
         val mass = deletes.size >= 20 || (deletes.size >= 3 && deletes.size * 100 >= known.size * 30)
         if (!real) { blocked = mass; return }
@@ -121,21 +131,24 @@ internal class Sync(
         if (e.code >= 500 || e.code in listOf(408, 412, 429)) stats.retry = true
     }
 
-    private fun item(name: String, block: () -> Unit) {
+    private fun item(name: String, localId: Long? = null, block: () -> Unit) {
         try { block() }
         catch (e: HttpFailure) {
             if (e.code >= 500 || e.code in listOf(401, 408, 429)) throw e
             failure(name, e)
         }
         catch (_: StrongVersionUnavailable) { stats.issue(name, "服务器未提供强版本标记，暂缓上传或删除") }
-        catch (e: IllegalArgumentException) { stats.issue(name, "无法表示该日程，已保留原件") }
-        catch (e: java.time.DateTimeException) { stats.issue(name, "日期或时区不受支持") }
+        catch (e: Exception) {
+            val reason = e.eventReason() ?: throw e
+            val event = localId?.let { local(it)?.root }
+            stats.format(event?.title ?: name, reason, event?.id)
+        }
     }
 
     fun run(): Stats {
         checkCalendar()
         val index = if (incremental && remote is Dav) SyncIndex(db, id, remote) else null
-        if (index?.clean() == true && !prefs.contains("edit:$id") && !prefs.contains("batch:$id")) {
+        if (index?.clean() == true && !prefs.contains(SyncIssues.key(id)) && !prefs.contains("edit:$id") && !prefs.contains("batch:$id")) {
             index.accept()
             return stats
         }
@@ -151,9 +164,14 @@ internal class Sync(
             for (snapshot in toRebase) {
                 val e = events.getEventWithId(snapshot.id!!) ?: continue
                 if (!e.getIsAllDay() || e.calendarId != id || e.timeZone == zone.id) continue
-                val old = Icalendar.eventZone(e)
-                fun move(ts: Long) = Icalendar.inZone(ts, old).toLocalDateTime().atZone(zone).toEpochSecond()
-                events.update(e.copy(startTS = move(e.startTS), endTS = move(e.endTS), timeZone = zone.id))
+                val rebased = try {
+                    val old = Icalendar.eventZone(e)
+                    fun move(ts: Long) = Icalendar.inZone(ts, old).toLocalDateTime().atZone(zone).toEpochSecond()
+                    e.copy(startTS = move(e.startTS), endTS = move(e.endTS), timeZone = zone.id)
+                } catch (_: java.time.DateTimeException) {
+                    continue // The per-item comparison below will report the invalid date.
+                }
+                events.update(rebased)
                 changed.add(e.id!!)
             }
         })
@@ -169,7 +187,7 @@ internal class Sync(
                 if (binding.eventId in unchanged) continue
                 checkCalendar()
                 val resource = server[binding.href]
-                item(title(binding.original)) {
+                item(title(binding.original), binding.eventId) {
                     try { reconcile(binding, resource) }
                     catch (e: HttpFailure) {
                         if (e.code != 412) throw e
@@ -180,7 +198,7 @@ internal class Sync(
                     }
                 }
             }
-            for (candidate in new) item(candidate.title) {
+            for (candidate in new) item(candidate.title, candidate.id) {
                 checkCalendar()
                 val series = local(candidate.id!!) ?: return@item
                 val event = series.root
@@ -199,11 +217,13 @@ internal class Sync(
                 for (eventId in changed) {
                     context.cancelPendingIntent(eventId)
                     context.cancelNotification(eventId)
-                    events.getEventWithId(eventId)?.let { context.scheduleNextEventReminder(it, false) }
+                    val event = events.getEventWithId(eventId) ?: continue
+                    item(event.title, eventId) { context.scheduleNextEventReminder(event, false) }
                 }
                 if (changed.isNotEmpty()) context.updateWidgets()
             }
         }
+        if (real && !stats.retry) SyncIssues.save(prefs, id, stats.pendingItems)
         if (stats.skipped == 0 && !stats.retry && !blocked) index?.accept()
         return stats
     }
@@ -216,11 +236,16 @@ internal class Sync(
         val children = rows.filter { it.parentId != 0L && it.id !in linked }.groupBy { it.parentId }
         val result = hashSetOf<Long>()
         for (b in known) {
-            if (b.etag.isEmpty() || b.etag.startsWith("W/") || server[b.href]?.etag != b.etag) continue
+            if (b.etag.isEmpty() || b.etag.startsWith("W/") || server[b.href]?.takeUnless { it.incomplete }?.etag != b.etag) continue
             val event = roots[b.eventId] ?: continue
             if (event.getIsAllDay() && event.timeZone != java.time.ZoneId.systemDefault().id) continue
             val series = Series(event, children[b.eventId].orEmpty())
-            if (!series.preview && !needsRepair(event, b.original) && series.hash() == b.fingerprint) result.add(b.eventId)
+            try {
+                if (!series.preview && !needsRepair(event, b.original) && series.hash() == b.fingerprint) result.add(b.eventId)
+            } catch (e: Exception) {
+                // A malformed local recurrence must fall through to the isolated item handler.
+                if (e.eventReason() == null) throw e
+            }
         }
         return result
     }
@@ -248,6 +273,10 @@ internal class Sync(
     }
 
     private fun reconcile(b: Binding, res: Resource?) {
+        if (res?.incomplete == true) {
+            stats.format(title(b.original), "服务器未返回完整日程或版本信息")
+            return
+        }
         val series = local(b.eventId)
         val hash = series?.hash()
         if (b.etag.isEmpty()) {
@@ -288,7 +317,9 @@ internal class Sync(
                 }
             }
         } else if (series.preview) {
-            return // The initial download already reported the limitation.
+            // Keep the original actionable until fixed, without reporting a new failure each time.
+            stats.remember(SyncIssue(series.root.title, "不支持的重复规则，仅显示首项"))
+            return
         } else if (hash != b.fingerprint) {
             upload(b, series)
         } else if (needsRepair(series.root, b.original)) {
@@ -311,7 +342,13 @@ internal class Sync(
             else series.write("", binding.original)
         if (binding.etag.isEmpty() && body != binding.original)
             bindings.store(binding.copy(fingerprint = fingerprint, original = body))
-        val stored = remote.put(binding.href, body, binding.etag.ifEmpty { null })
+        val stored = try {
+            remote.put(binding.href, body, binding.etag.ifEmpty { null })
+        } catch (e: HttpFailure) {
+            if (e.code != 400 && e.code != 422 && !e.calendarDataRejected) throw e
+            stats.format(series.root.title, "服务器拒收该日程（HTTP ${e.code}），请检查时间和重复规则", series.root.id)
+            return
+        }
         bindings.store(binding.copy(etag = stored.etag, fingerprint = fingerprint, original = stored.ics))
         stats.pushed++
     }
@@ -331,9 +368,17 @@ internal class Sync(
     }
 
     private fun replace(b: Binding?, href: String, res: Resource?, expected: String?, conflict: Boolean) {
-        val decoded = res?.let {
-            try { Series.read(it.ics, id) }
-            catch (_: Exception) { stats.issue(title(it.ics), "格式不受支持，未覆盖原件"); return }
+        val decoded: Series?
+        val fingerprint: String?
+        try {
+            if (res?.incomplete == true) throw InvalidEvent("服务器未返回完整日程或版本信息")
+            decoded = res?.let { Series.read(it.ics, id) }
+            // Validate the whole series before touching a previous copy or creating a conflict.
+            fingerprint = decoded?.hash()
+        } catch (e: Exception) {
+            stats.format(title(res?.ics.orEmpty()).ifBlank { title(b?.original.orEmpty()) },
+                e.eventReason() ?: "日程内容无法解析")
+            return
         }
         db.runInTransaction(Runnable {
             checkCalendar()
@@ -343,7 +388,7 @@ internal class Sync(
                 stats.retry = true
                 return@Runnable
             }
-            if (conflict && current?.hash() != decoded?.hash()) {
+            if (conflict && expected != fingerprint) {
                 if (current != null) saveConflict(current)
                 stats.issue(current?.root?.title ?: decoded?.root?.title.orEmpty(),
                     if (current == null) "已恢复服务器新版本" else "手机版本已保存至同步冲突（本机）", true)
@@ -362,8 +407,8 @@ internal class Sync(
                     child.parentId = key
                     changed.add(events.insertOrUpdate(child))
                 }
-                bindings.store(Binding(href, key, id, res.etag, decoded.hash(), res.ics))
-                if (decoded.preview) stats.issue(event.title, "不支持的重复规则，仅显示首项")
+                bindings.store(Binding(href, key, id, res!!.etag, fingerprint!!, res.ics))
+                if (decoded.preview) stats.format(event.title, "不支持的重复规则，仅显示首项")
                 changed.add(key)
             } else if (b != null) {
                 if (current != null) {
@@ -401,6 +446,7 @@ class SyncWorker(context: Context, parameters: WorkerParameters) : Worker(contex
         internal val lock = Any()
         private val online = SyncPlan.online
         private const val MANUAL = "explicit_request"
+        private const val CHECK_BOOK = "check_book"
 
         fun request(context: Context, changed: Boolean = false, manual: Boolean = false, calendarId: Long? = null,
                     foreground: Boolean = false) {
@@ -416,7 +462,8 @@ class SyncWorker(context: Context, parameters: WorkerParameters) : Worker(contex
                 if (accounts.none { it.books.any(round::eligible) }) return
             }
             val work = OneTimeWorkRequestBuilder<SyncWorker>().setConstraints(online)
-                .setInputData(workDataOf(MANUAL to manual, SyncPlan.RESUME to foreground)).build()
+                .setInputData(workDataOf(MANUAL to manual, SyncPlan.RESUME to foreground,
+                    CHECK_BOOK to (if (manual) calendarId ?: -1L else -1L))).build()
             WorkManager.getInstance(ctx).enqueueUniqueWork(NOW,
                 if (manual) ExistingWorkPolicy.APPEND_OR_REPLACE else ExistingWorkPolicy.KEEP, work)
         }
@@ -464,18 +511,21 @@ class SyncWorker(context: Context, parameters: WorkerParameters) : Worker(contex
                 .putString("status", message)
             if (ok) edit.putLong("lastSuccess", now)
             edit.apply()
-            return Result.success(workDataOf("summary" to message, "ok" to ok))
+            return Result.success(workDataOf("summary" to message, "ok" to ok,
+                "pending" to (entry.outcome == SyncOutcome.PENDING)))
         }
         try {
-            val accounts = prefs.cloudAccounts()
+            val target = inputData.getLong(CHECK_BOOK, -1L).takeIf { it > 0 && trigger == Trigger.MANUAL }
+            val accounts = prefs.cloudAccounts().filter { account -> target == null || account.books.any { it.id == target } }
+            if (target != null && accounts.isEmpty()) return@synchronized Result.success()
             check(accounts.isNotEmpty())
             val voice = Stats()
-            try { VoiceUpload.scan(ctx, requestUpload = trigger == Trigger.RETRY, stats = voice, quick = trigger != Trigger.MANUAL) }
+            if (target == null) try { VoiceUpload.scan(ctx, requestUpload = trigger == Trigger.RETRY, stats = voice, quick = trigger != Trigger.MANUAL) }
             catch (_: Exception) { voice.issue("小布", "系统日历暂不可用，请检查权限") }
             val round = SyncRound(prefs, accounts, interval, trigger)
             if (accounts.none { it.books.any(round::eligible) }) return@synchronized Result.success()
             prefs.edit().putString("status", "正在同步…").apply()
-            val stats = ctx.syncCloudAccounts(accounts, EventsDatabase.getInstance(ctx), round = round)
+            val stats = ctx.syncCloudAccounts(accounts, EventsDatabase.getInstance(ctx), round = round, target = target)
             stats.skipped += voice.skipped
             stats.conflicts += voice.conflicts
             stats.notes.addAll(voice.notes)
@@ -494,7 +544,7 @@ class SyncWorker(context: Context, parameters: WorkerParameters) : Worker(contex
 
 internal fun Context.syncCloudAccounts(
     accounts: List<CloudAccount>, db: EventsDatabase, remote: (CloudBook, Dav) -> Remote = { _, dav -> dav },
-    round: SyncRound? = null
+    round: SyncRound? = null, target: Long? = null
 ): Stats = syncAccounts(accounts) { login ->
     if (round != null && (!round.available(login) || login.books.none(round::eligible))) return@syncAccounts Stats()
     fun prepare(): Pair<String, List<CollectionRef>?> {
@@ -505,8 +555,8 @@ internal fun Context.syncCloudAccounts(
         return password to if (discover) Dav(login.user, password, server = login.server).discover() else null
     }
     val (password, discovered) = round?.login(login, ::prepare) ?: prepare()
-    val owner = if (discovered != null) includeNewBooks(login, discovered) else login
-    syncBooks(owner.books) { book ->
+    val owner = if (discovered != null && target == null) includeNewBooks(login, discovered) else login
+    syncBooks(owner.books.filter { target == null || it.id == target }) { book ->
         if (round != null && (!round.available(owner) || !round.eligible(book))) return@syncBooks Stats()
         fun transfer(): Stats {
             if (discovered != null && discovered.none { it.url == book.url && it.writable })
@@ -540,6 +590,7 @@ private fun <T> syncEach(items: List<T>, label: (T) -> String, sync: (T) -> Stat
             total.pushed += result.pushed
             total.pulled += result.pulled
             total.skipped += result.skipped
+            total.formatSkipped += result.formatSkipped
             total.conflicts += result.conflicts
             total.retry = total.retry || result.retry
             total.completedBooks += result.completedBooks

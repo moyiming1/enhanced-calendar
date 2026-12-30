@@ -27,6 +27,8 @@ With automatic sync enabled, edits queue for upload immediately. If the server i
 
 A successful sync shows **已完成同步**. Open **Settings → Reminders → Sync history** (设置 → 提醒 → 同步记录) and tap a result to see what triggered it, how long it took, upload and download counts, and any issues. The app keeps the last 30 results on the device.
 
+If one event has an invalid format, other events still sync in both directions. Tap **查看** in the sync message or open **设置 → 提醒 → 同步记录 → 待处理日程** to see what needs attention. Edit a local event directly, or fix the original in your server calendar and tap **重新同步该日历**. The app keeps the last readable copy and leaves missing dates unresolved. The on-device list shows up to 100 items per calendar and clears resolved items after a successful recheck.
+
 On compatible servers, the app uses WebDAV sync tokens to request only changed resources. It falls back to a calendar index if the token expires or the server lacks support.
 
 No separate sync app is required. On compatible ColorOS devices, open **设置 → 小布与系统日历** to let the app copy new Xiaobu events from the system calendar to your default calendar. If you select **全部新增**, this includes events created by other apps in the same source calendar.

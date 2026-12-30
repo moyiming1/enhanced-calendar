@@ -93,8 +93,8 @@ internal data class Series(val root: Event, val children: List<Event> = emptyLis
             else Icalendar.at(key, occurrenceStart(root, date), Icalendar.eventZone(root))
 
         private fun code(root: Event, line: String, lines: List<String>): String {
-            val value = Icalendar.valueOf(line)
-            return if (value.length == 8) value else day.format(Icalendar.inZone(
+            val value = Icalendar.dateValue(Icalendar.valueOf(line))
+            return if (value.length == 8) day.format(LocalDate.parse(value, day)) else day.format(Icalendar.inZone(
                 Icalendar.timestamp(value, line, lines), Icalendar.eventZone(root)).toLocalDate())
         }
 

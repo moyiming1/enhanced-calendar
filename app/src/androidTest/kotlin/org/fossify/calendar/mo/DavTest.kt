@@ -10,6 +10,41 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class DavTest {
+    @Test fun incompleteMembersArePresentButCannotAuthorizeWritesOrDeletions() {
+        val url = SERVER + "work/"
+        val transport = OkHttpClient.Builder().addInterceptor { chain ->
+            fun entry(file: String, props: String) =
+                "<d:response><d:href>$url$file</d:href><d:propstat><d:prop>$props</d:prop></d:propstat></d:response>"
+            val body = """<d:multistatus xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav">
+                ${entry("a.ics", "<d:getetag>v1</d:getetag>")}
+                ${entry("b.ics", "<c:calendar-data>content</c:calendar-data>")}
+                ${entry("c.ics", "<d:getetag>v2</d:getetag><c:calendar-data>healthy</c:calendar-data>")}
+                </d:multistatus>"""
+            Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).message("ok")
+                .code(207).body(body.toResponseBody()).build()
+        }
+        val entries = Dav("demo", "unused", url, transport, server = SERVER).list()
+        assertTrue(entries.getValue(url + "a.ics").incomplete)
+        assertTrue(entries.getValue(url + "b.ics").incomplete)
+        assertEquals(Resource("v2", "healthy"), entries.getValue(url + "c.ics"))
+    }
+
+    @Test fun distinguishInvalidCalendarDataFromPermissionErrors() {
+        val url = SERVER + "work/"
+        fun rejected(element: String): HttpFailure {
+            val transport = OkHttpClient.Builder().addInterceptor { chain ->
+                val response = """<d:error xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><$element/></d:error>"""
+                Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).message("refused")
+                    .code(403).body(response.toResponseBody()).build()
+            }
+            val client = Dav("demo", "unused", url, transport, server = SERVER)
+            return runCatching { client.put(url + "a.ics", "sample", null) }.exceptionOrNull() as HttpFailure
+        }
+        assertTrue(rejected("c:valid-calendar-data").calendarDataRejected)
+        assertFalse(rejected("d:need-privileges").calendarDataRejected)
+        assertFalse(rejected("d:valid-calendar-data").calendarDataRejected)
+    }
+
     @Test fun protocolRoundTrip() {
         val home = SERVER + "calendars/demo/"
         val url = home + "default/"

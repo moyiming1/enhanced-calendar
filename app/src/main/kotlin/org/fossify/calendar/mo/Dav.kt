@@ -20,8 +20,10 @@ internal fun serverUrl(raw: String): String {
 }
 
 data class CollectionRef(val url: String, val name: String, val writable: Boolean = true)
-data class Resource(val etag: String, val ics: String)
-class HttpFailure(val code: Int) : IOException("HTTP $code")
+data class Resource(val etag: String, val ics: String) {
+    internal val incomplete get() = etag.isBlank() || ics.isBlank()
+}
+class HttpFailure(val code: Int, val calendarDataRejected: Boolean = false) : IOException("HTTP $code")
 internal class StrongVersionUnavailable : IOException("No strong CalDAV validator")
 internal fun String.sameCalendarBody(other: String) = replace("\r\n", "\n") == other.replace("\r\n", "\n")
 
@@ -49,7 +51,7 @@ internal fun Element.tags(name: String): List<Element> {
     return List(nodes.length) { nodes.item(it) as Element }
 }
 
-internal fun davRoot(xml: String): Element {
+private fun davDocument(xml: String, name: String): Element {
     require(!xml.contains("<!DOCTYPE", true) && !xml.contains("<!ENTITY", true))
     val factory = DocumentBuilderFactory.newInstance().apply {
         isNamespaceAware = true
@@ -58,8 +60,22 @@ internal fun davRoot(xml: String): Element {
     val root = factory.newDocumentBuilder().apply {
         setEntityResolver { _, _ -> throw IOException("External entity") }
     }.parse(InputSource(StringReader(xml))).documentElement
-    require(root.localName == "multistatus" && root.namespaceURI == "DAV:")
+    require(root.localName == name && root.namespaceURI == "DAV:")
     return root
+}
+
+internal fun davRoot(xml: String) = davDocument(xml, "multistatus")
+
+// Some servers return a CalDAV precondition in a 403 response. An ordinary
+// access denial must not be reclassified as a repairable event.
+private fun Response.rejectsCalendarData(): Boolean {
+    if (request.method != "PUT" || code != 403) return false
+    return runCatching {
+        val root = davDocument(peekBody(16_384).string(), "error")
+        listOf("valid-calendar-data", "valid-calendar-object-resource", "supported-calendar-data").any {
+            root.getElementsByTagNameNS("urn:ietf:params:xml:ns:caldav", it).length > 0
+        }
+    }.getOrDefault(false)
 }
 
 internal fun multistatus(xml: String) = davRoot(xml).tags("response")
@@ -148,7 +164,7 @@ internal class Dav(
             } else if (method == "PUT") header("If-None-Match", "*")
         }.build()
         return client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful || (depth != null && response.code != 207)) throw HttpFailure(response.code)
+            if (!response.isSuccessful || (depth != null && response.code != 207)) throw HttpFailure(response.code, response.rejectsCalendarData())
             val body = response.body
             if (body != null && body.source().request(24L * 1024 * 1024)) throw IOException("Calendar too large")
             Resource(response.header("ETag").orEmpty(), body?.string().orEmpty())
@@ -240,10 +256,11 @@ internal class Dav(
             <c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="VEVENT"/></c:comp-filter></c:filter></c:calendar-query>"""
         return multistatus(call(collection, "REPORT", query, 1).ics).associate {
             val href = member(it.tags("href").first().textContent.trim())
-            val etag = it.tags("getetag").single().textContent.trim()
-            val ics = it.tags("calendar-data").single().textContent
-            require(etag.isNotBlank() && ics.isNotBlank())
-            href to remember(href, Resource(etag, ics))
+            // Keep an incomplete member present. Omitting its href would look like a deletion.
+            val etag = it.tags("getetag").singleOrNull()?.textContent?.trim().orEmpty()
+            val ics = it.tags("calendar-data").singleOrNull()?.textContent.orEmpty()
+            val resource = Resource(etag, ics)
+            href to if (resource.incomplete) resource else remember(href, resource)
         }
     }
 

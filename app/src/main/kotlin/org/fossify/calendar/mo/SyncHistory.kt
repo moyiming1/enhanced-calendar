@@ -6,6 +6,7 @@ import org.json.JSONObject
 
 internal enum class SyncOutcome(val label: String, val message: String) {
     SUCCESS("成功", "已完成同步"),
+    PENDING("有待处理日程", "同步完成，有日程待处理"),
     FAILED("失败", "同步失败，请查看同步记录"),
     PARTIAL("未全部完成", "同步未全部完成，请查看同步记录"),
     REQUESTED("已请求", "已请求系统同步")
@@ -31,6 +32,8 @@ internal data class SyncRecord(
             // A cooldown belonging to an unrelated calendar is not a failure of this transfer.
             val outcome = when {
                 stats.skipped == 0 && stats.conflicts == 0 && !stats.retry -> SyncOutcome.SUCCESS
+                stats.formatSkipped > 0 && stats.formatSkipped == stats.skipped &&
+                    stats.conflicts == 0 && !stats.retry -> SyncOutcome.PENDING
                 stats.pulled + stats.pushed > 0 || stats.conflicts > 0 || stats.completedBooks > 0 -> SyncOutcome.PARTIAL
                 else -> SyncOutcome.FAILED
             }
@@ -38,7 +41,7 @@ internal data class SyncRecord(
                 append("下载${stats.pulled}项　上传${stats.pushed}项")
                 if (stats.conflicts > 0) append("　冲突${stats.conflicts}项")
                 if (stats.skipped > 0) append("　跳过${stats.skipped}项")
-                if (waiting && outcome != SyncOutcome.SUCCESS) append("\n失败的日历将按同步间隔重试")
+                if (waiting && outcome in listOf(SyncOutcome.FAILED, SyncOutcome.PARTIAL)) append("\n失败的日历将按同步间隔重试")
                 // Stats.notes can contain event titles, logins and server addresses.
                 // Only keep controlled reason strings and per-calendar counters here.
                 stats.reasons.take(12).forEach { append("\n").append(it) }

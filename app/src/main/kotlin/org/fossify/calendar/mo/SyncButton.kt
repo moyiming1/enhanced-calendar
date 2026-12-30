@@ -92,13 +92,16 @@ internal class SyncButton(
         }
     }
 
-    private data class Outcome(val label: String, val message: String, val done: Boolean = false)
+    private data class Outcome(val label: String, val message: String, val done: Boolean = false, val pending: Boolean = false)
 
     private fun notifyResult(result: Outcome) {
         val filter = activity.findViewById<View>(R.id.quick_calendar_filter)
         val anchor = if (filter.isShown && filter.height > 0) filter else activity.findViewById<View>(R.id.mo_footer)
         val bar = Snackbar.make(views.root, result.message, if (result.done) Snackbar.LENGTH_SHORT else Snackbar.LENGTH_LONG)
             .setAnchorView(anchor).setTextColor(Color.WHITE)
+        if (result.pending) {
+            bar.setAction("查看") { activity.showSyncIssues() }.setActionTextColor(Color.WHITE)
+        }
         val params = bar.view.layoutParams as? CoordinatorLayout.LayoutParams
         params?.gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
         params?.width = ViewGroup.LayoutParams.WRAP_CONTENT
@@ -159,6 +162,8 @@ internal class SyncButton(
             Outcome("待联网", "已排队，联网后自动同步")
         else Outcome("待重试", "等待系统调度，连接失败后按同步间隔重试")
         val message = info.outputData.getString("summary") ?: "同步已停止，请检查日历账户"
+        if (info.outputData.getBoolean("pending", false) && !phoneFailed)
+            return Outcome("有待处理日程", message, pending = true)
         if (!info.outputData.getBoolean("ok", false)) return Outcome("未完成", message)
         if (phoneFailed) return Outcome("未完成", "云日历已同步，请检查系统日历权限")
         return Outcome("已同步", SyncOutcome.SUCCESS.message, true)

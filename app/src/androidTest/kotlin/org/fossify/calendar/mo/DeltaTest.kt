@@ -121,6 +121,24 @@ class DeltaTest {
         assertEquals(1, operations.count { it=="write" })
     }
 
+    @Test fun malformedChangeDoesNotAdvancePastTheUnresolvedResource() = fixture { db, id, run ->
+        val saved = original
+        version = "v2"
+        change = entry("<d:getetag>\"v2\"</d:getetag>")
+        original = saved.replace("DTSTART", "X-MISSING-START")
+        token = "broken"
+        assertEquals(1, run().formatSkipped)
+        assertEquals("baseline", db.cursors().read(id)!!.token)
+        assertEquals("initial", db.EventsDao().getAllEvents().single().title)
+        original = saved.replace("initial", "fixed")
+        version = "v3"
+        change = entry("<d:getetag>\"v3\"</d:getetag>")
+        token = "fixed"
+        assertEquals(1, run().pulled)
+        assertEquals("fixed", db.cursors().read(id)!!.token)
+        assertEquals("fixed", db.EventsDao().getAllEvents().single().title)
+    }
+
     @Test fun inFlightEditsAreNotAcknowledgedAsAlreadyUploaded() = fixture { db, id, run ->
         val events = db.EventsDao()
         reportHook = {

@@ -261,6 +261,129 @@ class ProbeTest {
         assertTrue(dao.getAllEvents().any { it.title=="remote" })
     }
 
+    @Test fun formatIssuesDoNotStopTransfersOrBecomeCalendarFailures() = db { db, cal, server ->
+        val dao = db.EventsDao()
+        val bad = collection + "bad.ics"
+        server.touch(bad, ics("UID:bad\nSUMMARY:private-title"))
+        server.touch(collection + "ok.ics", ics("UID:ok\nDTSTART:2026-12-21T01:00Z\nSUMMARY:download"))
+        dao.insertOrUpdate(Event(null, 1600000000, 1600003000, "upload", calendarId = cal))
+        fun run() = Sync(ctx, db, cal, collection, server).run()
+        val result = run()
+        assertEquals(1, result.pushed)
+        assertEquals(1, result.pulled)
+        assertEquals(SyncIssue("private-title", "缺少开始时间"), result.pendingItems.single())
+        assertFalse(result.retry)
+        assertEquals(setOf("download", "upload"), dao.getAllEvents().map { it.title }.toSet())
+        val book = CloudBook(cal, collection, "work")
+        val owner = CloudAccount(SERVER, "test", "unused", listOf(book), false)
+        val quiet = syncAccounts(listOf(owner)) { syncBooks(it.books) { run() } }
+        assertEquals(1, quiet.formatSkipped)
+        val record = SyncRecord.cloud(1, 1, Trigger.MANUAL, quiet, false)
+        assertEquals(SyncOutcome.PENDING, record.outcome)
+        assertFalse("private-title" in record.detail)
+        assertEquals(SyncOutcome.PENDING, SyncRecord.cloud(1, 1, Trigger.EDIT, result, false).outcome)
+        quiet.issue("another account", "登录失败")
+        assertEquals(SyncOutcome.FAILED, SyncRecord.cloud(1, 1, Trigger.MANUAL, quiet, false).outcome)
+        server.touch(bad, ics("UID:bad\nSUMMARY:fixed\nDTSTART:20261221T0100Z"))
+        assertEquals(Stats(pulled = 1), run())
+        assertEquals(Stats(), run())
+        assertEquals(1, dao.getAllEvents().count { it.title == "fixed" })
+        assertEquals(3, server.map.size)
+    }
+
+    @Test fun incompleteAndInvalidUpdatesPreserveTheLastGoodCopy() = db { db, cal, server ->
+        val first = collection + "a.ics"
+        val original = ics("UID:a\nDTSTART:20261221T010000Z\nSUMMARY:previous")
+        server.touch(first, original)
+        fun run() = Sync(ctx, db, cal, collection, server).run()
+        run()
+        val before = db.bindings().all(cal).single()
+        val dao = db.EventsDao()
+        for (broken in listOf(Resource(before.etag, ""), Resource("", original),
+            Resource("changed", original.replace("20261221", "20260230")),
+            Resource("changed2", original.replace("UID:a", "UID:")))) {
+            server.map[first] = broken
+            assertEquals(1, run().formatSkipped)
+            assertEquals(before, db.bindings().all(cal).single())
+            assertEquals("previous", dao.getAllEvents().single().title)
+            assertEquals(broken, server.map[first])
+        }
+        server.touch(first, original.replace("previous", "recovered"))
+        assertEquals(1, run().pulled)
+        assertEquals(before.eventId, dao.getAllEvents().single().id)
+        assertEquals("recovered", dao.getAllEvents().single().title)
+    }
+
+    @Test fun invalidLocalExceptionCannotAbortTheBatchComparison() = db { db, cal, server ->
+        val dao = db.EventsDao()
+        val href = collection + "series.ics"
+        server.touch(href, ics("UID:a\nDTSTART:20261221T010000Z\nSUMMARY:series\nRRULE:FREQ=DAILY;COUNT=5"))
+        fun run() = Sync(ctx, db, cal, collection, server).run()
+        run()
+        val root = dao.getAllEvents().single()
+        dao.update(root.copy(repetitionExceptions = listOf("bad-date")))
+        server.touch(collection + "new.ics", ics("UID:b\nDTSTART:20261222T010000Z\nSUMMARY:new"))
+        dao.insertOrUpdate(Event(null, 1600000000, 1600003000, "upload", calendarId = cal))
+        val result = run()
+        assertEquals(1, result.pushed)
+        assertEquals(1, result.pulled)
+        assertEquals(root.id, result.pendingItems.single().localId)
+        assertFalse("bad-date" in server.map.getValue(href).ics)
+        dao.update(root.copy(repetitionExceptions = listOf("20261222")))
+        assertEquals(Stats(pushed = 1), run())
+        assertEquals(Stats(), run())
+        assertEquals(3, server.map.size)
+    }
+
+    @Test fun rejectedCreateCanBeCorrectedInPlaceWithoutDuplicateUpload() = db { db, cal, server ->
+        val dao = db.EventsDao()
+        val local = dao.insertOrUpdate(Event(null, 1600000000, 1600003000, "bad", calendarId = cal))
+        dao.insertOrUpdate(Event(null, 1600000000, 1600003000, "good", calendarId = cal))
+        val transport = object : Remote by server {
+            override fun put(url: String, ics: String, etag: String?): Resource {
+                if ("SUMMARY:bad" in ics) throw HttpFailure(422)
+                return server.put(url, ics, etag)
+            }
+        }
+        fun run() = Sync(ctx, db, cal, collection, transport).run()
+        val rejected = run()
+        assertEquals(1, rejected.pushed)
+        assertEquals(local, rejected.pendingItems.single().localId)
+        val href = db.bindings().all(cal).single { it.eventId == local }.href
+        dao.update(dao.getEventWithId(local)!!.copy(title = "fixed"))
+        assertEquals(Stats(pushed = 1), run())
+        assertTrue("SUMMARY:fixed" in server.map.getValue(href).ics)
+        assertEquals(Stats(), run())
+        assertEquals(2, server.map.size)
+    }
+
+    @Test fun dateCompatibilityPreservesUtcAndAllDayMeaning() {
+        val expected = Icalendar.timestamp("20261221T010000Z", "")
+        for (date in listOf("2026-12-21T01:00:00Z", "20261221T0100Z", " 2026-12-21t01:00z ")) {
+            val event = Icalendar.read(ics("UID:a\nDTSTART:$date\nSUMMARY:test"), 1)
+            assertEquals(expected, event.startTS)
+            assertEquals("UTC", event.timeZone)
+        }
+        val allDay = Icalendar.read(ics("UID:b\nDTSTART;VALUE=DATE:2026-12-21\nDTEND;VALUE=DATE:2026-12-22"), 1)
+        assertTrue(allDay.getIsAllDay())
+        assertEquals(Icalendar.timestamp("20261221", ""), allDay.startTS)
+        for (date in listOf("2026-02-30", "20260230T010000Z", "20261221T240000Z", "12/11/2026"))
+            assertTrue(runCatching { Icalendar.timestamp(date, "") }.isFailure)
+    }
+
+    @Test fun recurringDatesNormalizeWithoutDroppingExceptionsOrChangingTheServerCopy() = db { db, cal, server ->
+        val href = collection + "daily.ics"
+        val body = ics("UID:a\nDTSTART:2026-12-21T01:00Z\nSUMMARY:daily\nRRULE:FREQ=DAILY;UNTIL=2026-12-28T01:00Z\nEXDATE:2026-12-22T01:00Z")
+        server.touch(href, body)
+        fun run() = Sync(ctx, db, cal, collection, server).run()
+        assertEquals(Stats(pulled = 1), run())
+        val series = db.EventsDao().getAllEvents().single()
+        assertEquals(listOf("20261222"), series.repetitionExceptions)
+        assertEquals(Icalendar.timestamp("20261228T010000Z", ""), series.repeatLimit)
+        assertEquals(Stats(), run())
+        assertEquals(body, server.map.getValue(href).ics)
+    }
+
     @Test fun destructiveBatchRequiresApproval() = db { db, cal, server ->
         repeat(25) { server.touch(collection+"$it.ics",ics("UID:$it\nDTSTART:20261222T010000Z\nSUMMARY:$it")) }
         fun sync() = Sync(ctx,db,cal,collection,server).run()
@@ -311,7 +434,9 @@ class ProbeTest {
         assertTrue(stats.notes.single().contains("每年第20天"))
         val item = db.EventsDao().getAllEvents().single()
         assertTrue(item.importId.startsWith("mo-preview-"))
-        assertEquals(Stats(), sync())
+        val idle = sync()
+        assertEquals(Stats(), idle)
+        assertEquals(item.title, idle.pendingItems.single().title)
         db.EventsDao().deleteEvents(listOf(item.id!!))
         sync()
         assertEquals(custom,server.map.getValue(href).ics)
