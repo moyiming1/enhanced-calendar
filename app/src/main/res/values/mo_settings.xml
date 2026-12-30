@@ -10,20 +10,54 @@
     <style name="MoSettingsGroup" parent="MoGroup">
         <item name="android:layout_marginTop">0dp</item>
     </style>
-    <style name="MoSettingsHeading">
+    <!-- Detail pages share a type scale, independent of the calendar and widget fonts. -->
+    <dimen name="mo_settings_primary_size">17sp</dimen>
+    <dimen name="mo_settings_secondary_size">14sp</dimen>
+
+    <style name="MoSettingsLabel">
+        <item name="android:textSize">@dimen/mo_settings_primary_size</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textColor">@color/mo_main</item>
+    </style>
+    <style name="MoSettingsSwitch" parent="SettingsSwitchStyle">
+        <item name="android:textSize">@dimen/mo_settings_primary_size</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textColor">@color/mo_main</item>
+    </style>
+    <style name="MoSettingsSecondary">
+        <item name="android:textSize">@dimen/mo_settings_secondary_size</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textColor">@color/mo_hint</item>
+    </style>
+    <style name="MoSettingsChevron" parent="MoSettingsSecondary">
+        <item name="android:textSize">@dimen/mo_settings_primary_size</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
+    <style name="MoSettingsSingleRow" parent="SettingsHolderTextViewOneLinerStyle">
+        <item name="android:paddingTop">14dp</item>
+        <item name="android:paddingBottom">14dp</item>
+    </style>
+    <style name="MoSettingsValueRow" parent="SettingsHolderTextViewStyle">
+        <item name="android:paddingTop">10dp</item>
+        <item name="android:paddingBottom">10dp</item>
+    </style>
+    <style name="MoSettingsSwitchRow" parent="SettingsHolderSwitchStyle">
+        <item name="android:paddingTop">2dp</item>
+        <item name="android:paddingBottom">2dp</item>
+    </style>
+    <style name="MoSettingsHeading" parent="MoSettingsSecondary">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:paddingHorizontal">12dp</item>
         <item name="android:paddingTop">20dp</item>
         <item name="android:paddingBottom">7dp</item>
-        <item name="android:textSize">14sp</item>
-        <item name="android:textColor">@color/mo_hint</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:accessibilityHeading">true</item>
     </style>
     <style name="MoSettingsNote" parent="MoSettingsHeading">
         <item name="android:paddingTop">8dp</item>
         <item name="android:paddingBottom">0dp</item>
-        <item name="android:textSize">13sp</item>
+        <item name="android:fontFamily">sans-serif</item>
         <item name="android:accessibilityHeading">false</item>
     </style>
 </resources>

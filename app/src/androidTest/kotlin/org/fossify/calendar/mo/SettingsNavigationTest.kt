@@ -3,6 +3,7 @@ package org.fossify.calendar.mo
 import android.content.Intent
 import android.view.View
 import android.view.ViewGroup
+import android.widget.RelativeLayout
 import android.widget.TextView
 import androidx.core.view.descendants
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -40,6 +41,33 @@ class SettingsNavigationTest {
             assertSame(root.getChildAt(root.childCount - 1), update.parent)
             assertTrue(update.hasOnClickListeners())
             assertNull(screen.findViewById<View>(R.id.settings_holder))
+        }
+    }
+
+    @Test fun detailPagesUseConsistentTextSizesAfterBinding() {
+        val secondaryIds = setOf(
+            R.id.mo_appearance_value, R.id.mo_frequency_value, R.id.mo_history_limit,
+            R.id.mo_power_status, R.id.mo_notify_status, R.id.mo_alarm_status,
+            R.id.mo_holiday_status, R.id.mo_lunar_note, R.id.mo_voice_status, R.id.mo_phone_status
+        )
+        for (page in SettingsPage.entries) visit(page.name) { screen ->
+            val root = screen.findViewById<ViewGroup>(page.container)
+            val primary = screen.resources.getDimension(R.dimen.mo_settings_primary_size)
+            val secondary = screen.resources.getDimension(R.dimen.mo_settings_secondary_size)
+            val labels = root.descendants.filterIsInstance<TextView>().filter { it.text.isNotBlank() }.toList()
+            assertTrue(page.title, labels.isNotEmpty())
+            for (label in labels) {
+                val params = label.layoutParams as? RelativeLayout.LayoutParams
+                val belowLabel = params != null && params.getRule(RelativeLayout.BELOW) != 0
+                val small = label.parent === root || belowLabel || label.id in secondaryIds
+                val description = page.title + " / " + label.text
+                assertEquals(description, if (small) secondary else primary, label.textSize, 1f)
+                val layout = label.layout ?: continue
+                if (label.isShown && label.isLaidOut) {
+                    assertTrue(description, layout.height <= label.height)
+                    for (line in 0 until layout.lineCount) assertEquals(description, 0, layout.getEllipsisCount(line))
+                }
+            }
         }
     }
 

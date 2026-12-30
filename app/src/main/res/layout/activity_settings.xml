@@ -40,46 +40,51 @@
                 <LinearLayout style="@style/MoSettingsGroup">
                     <androidx.constraintlayout.widget.ConstraintLayout
                         android:id="@+id/settings_color_customization_holder"
-                        style="@style/SettingsHolderTextViewOneLinerStyle"
+                        style="@style/MoSettingsSingleRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
 
                         <org.fossify.commons.views.MyTextView
                             android:id="@+id/settings_color_customization_label"
-                            style="@style/SettingsTextLabelStyle"
+                            style="@style/MoSettingsLabel"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="显示模式"
+                            android:layout_marginEnd="8dp"
+                            app:layout_constrainedWidth="true"
+                            app:layout_constraintHorizontal_bias="0"
+                            app:layout_constraintEnd_toStartOf="@id/mo_appearance_value"
+                            app:layout_constraintBottom_toBottomOf="parent"
                             app:layout_constraintStart_toStartOf="parent"
                             app:layout_constraintTop_toTopOf="parent" />
 
                         <TextView android:id="@+id/mo_appearance_value" android:layout_width="wrap_content"
-                            android:layout_height="wrap_content" android:textSize="16sp"
-                            android:textColor="@color/mo_hint" app:layout_constraintEnd_toEndOf="parent"
+                            android:layout_height="wrap_content" style="@style/MoSettingsSecondary"
+                            app:layout_constraintEnd_toEndOf="parent"
                             app:layout_constraintTop_toTopOf="parent" app:layout_constraintBottom_toBottomOf="parent" />
                     </androidx.constraintlayout.widget.ConstraintLayout>
                     <LinearLayout android:id="@+id/schedule_icon_row" android:layout_width="match_parent"
                         android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical"
                         android:paddingHorizontal="16dp" android:paddingVertical="9dp" android:focusable="true">
                         <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-                            android:textSize="16sp" android:textColor="@color/mo_main" android:text="应用与通知图标" />
+                            style="@style/MoSettingsLabel" android:text="应用与通知图标" />
                         <ImageView android:id="@+id/schedule_icon_image" android:layout_width="30dp" android:layout_height="30dp"
                             android:importantForAccessibility="no" />
                         <ImageView android:id="@+id/mo_notification_icon" android:layout_width="24dp" android:layout_height="24dp"
                             android:layout_marginStart="12dp" android:importantForAccessibility="no" app:tint="@color/mo_notification_blue" />
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:importantForAccessibility="no" android:textSize="18sp" android:paddingStart="12dp"
-                            android:textColor="@color/mo_hint" android:text="›" />
+                            style="@style/MoSettingsChevron" android:paddingStart="12dp"
+                            android:text="›" />
                     </LinearLayout>
                     <RelativeLayout
                         android:id="@+id/settings_use_english_holder"
-                        style="@style/SettingsHolderSwitchStyle"
+                        style="@style/MoSettingsSwitchRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
 
                         <org.fossify.commons.views.MyMaterialSwitch
                             android:id="@+id/settings_use_english"
-                            style="@style/SettingsSwitchStyle"
+                            style="@style/MoSettingsSwitch"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="@string/use_english_language" />
@@ -87,20 +92,20 @@
                     </RelativeLayout>
                     <RelativeLayout
                         android:id="@+id/settings_language_holder"
-                        style="@style/SettingsHolderTextViewStyle"
+                        style="@style/MoSettingsValueRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
 
                         <org.fossify.commons.views.MyTextView
                             android:id="@+id/settings_language_label"
-                            style="@style/SettingsTextLabelStyle"
+                            style="@style/MoSettingsLabel"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/language" />
 
-                        <org.fossify.commons.views.MyTextView
+                        <TextView
                             android:id="@+id/settings_language"
-                            style="@style/SettingsTextValueStyle"
+                            style="@style/MoSettingsSecondary"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_below="@+id/settings_language_label"
@@ -119,22 +124,22 @@
                         android:gravity="center_vertical"
                         android:paddingHorizontal="16dp"
                         android:background="?attr/selectableItemBackground"
-                        android:textSize="16sp"
+                        style="@style/MoSettingsLabel"
                         android:text="@string/mo_connect" />
                     <LinearLayout android:id="@+id/mo_frequency_row" android:layout_width="match_parent"
                         android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical"
                         android:paddingHorizontal="16dp" android:paddingVertical="10dp" android:minHeight="52dp">
                         <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-                            android:text="同步频率" android:textSize="16sp" android:textColor="@color/mo_main" />
+                            android:text="同步频率" style="@style/MoSettingsLabel" />
                         <TextView android:id="@+id/mo_frequency_value" android:layout_width="wrap_content"
-                            android:layout_height="wrap_content" android:textSize="16sp" android:textColor="@color/mo_hint" />
+                            android:layout_height="wrap_content" style="@style/MoSettingsSecondary" />
                     </LinearLayout>
                     <LinearLayout android:id="@+id/mo_power_row" android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:paddingHorizontal="16dp" android:paddingVertical="10dp" android:gravity="center_vertical" android:orientation="vertical">
                         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="后台同步"
-                            android:textSize="16sp" android:textColor="@color/mo_main" />
+                            style="@style/MoSettingsLabel" />
                         <TextView android:id="@+id/mo_power_status" android:layout_width="match_parent" android:layout_height="wrap_content"
-                            android:textSize="14sp" android:textColor="@color/mo_hint" />
+                            style="@style/MoSettingsSecondary" />
                     </LinearLayout>
                 </LinearLayout>
                 <TextView style="@style/MoSettingsNote" android:id="@+id/mo_frequency_note" android:layout_width="match_parent" android:layout_height="wrap_content" />
@@ -148,9 +153,9 @@
                         android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical"
                         android:paddingHorizontal="16dp" android:paddingVertical="10dp" android:focusable="true">
                         <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-                            android:text="同步记录" android:textSize="16sp" android:textColor="@color/mo_main" />
+                            android:text="同步记录" style="@style/MoSettingsLabel" />
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:text="最近30次  ›" android:textSize="15sp" android:textColor="@color/mo_hint" />
+                            android:id="@+id/mo_history_limit" android:text="最近30次  ›" style="@style/MoSettingsSecondary" />
                     </LinearLayout>
                 </LinearLayout>
 
@@ -159,26 +164,26 @@
                     <LinearLayout android:id="@+id/mo_notify_row" android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:paddingHorizontal="16dp" android:paddingVertical="10dp" android:gravity="center_vertical" android:orientation="vertical">
                         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="日程通知"
-                            android:textSize="16sp" android:textColor="@color/mo_main" />
+                            style="@style/MoSettingsLabel" />
                         <TextView android:id="@+id/mo_notify_status" android:layout_width="match_parent" android:layout_height="wrap_content"
-                            android:textSize="14sp" android:textColor="@color/mo_hint" />
+                            style="@style/MoSettingsSecondary" />
                     </LinearLayout>
                     <LinearLayout android:id="@+id/mo_alarm_row" android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:paddingHorizontal="16dp" android:paddingVertical="10dp" android:gravity="center_vertical" android:orientation="vertical">
                         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="提醒时间"
-                            android:textSize="16sp" android:textColor="@color/mo_main" />
+                            style="@style/MoSettingsLabel" />
                         <TextView android:id="@+id/mo_alarm_status" android:layout_width="match_parent" android:layout_height="wrap_content"
-                            android:textSize="14sp" android:textColor="@color/mo_hint" />
+                            style="@style/MoSettingsSecondary" />
                     </LinearLayout>
                     <RelativeLayout
                         android:id="@+id/settings_customize_notifications_holder"
-                        style="@style/SettingsHolderTextViewOneLinerStyle"
+                        style="@style/MoSettingsSingleRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
 
                         <org.fossify.commons.views.MyTextView
                             android:id="@+id/settings_customize_notifications"
-                            style="@style/SettingsTextLabelStyle"
+                            style="@style/MoSettingsLabel"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/customize_notifications" />
@@ -192,20 +197,20 @@
                 <LinearLayout style="@style/MoSettingsGroup">
                     <RelativeLayout
                         android:id="@+id/settings_reminder_sound_holder"
-                        style="@style/SettingsHolderTextViewStyle"
+                        style="@style/MoSettingsValueRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
 
                         <org.fossify.commons.views.MyTextView
                             android:id="@+id/settings_reminder_sound_label"
-                            style="@style/SettingsTextLabelStyle"
+                            style="@style/MoSettingsLabel"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/reminder_sound" />
 
-                        <org.fossify.commons.views.MyTextView
+                        <TextView
                             android:id="@+id/settings_reminder_sound"
-                            style="@style/SettingsTextValueStyle"
+                            style="@style/MoSettingsSecondary"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_below="@+id/settings_reminder_sound_label"
@@ -214,20 +219,20 @@
                     </RelativeLayout>
                     <RelativeLayout
                         android:id="@+id/settings_reminder_audio_stream_holder"
-                        style="@style/SettingsHolderTextViewStyle"
+                        style="@style/MoSettingsValueRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
 
                         <org.fossify.commons.views.MyTextView
                             android:id="@+id/settings_reminder_audio_stream_label"
-                            style="@style/SettingsTextLabelStyle"
+                            style="@style/MoSettingsLabel"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/reminder_stream" />
 
-                        <org.fossify.commons.views.MyTextView
+                        <TextView
                             android:id="@+id/settings_reminder_audio_stream"
-                            style="@style/SettingsTextValueStyle"
+                            style="@style/MoSettingsSecondary"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_below="@+id/settings_reminder_audio_stream_label"
@@ -236,13 +241,13 @@
                     </RelativeLayout>
                     <RelativeLayout
                         android:id="@+id/settings_vibrate_holder"
-                        style="@style/SettingsHolderSwitchStyle"
+                        style="@style/MoSettingsSwitchRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
 
                         <org.fossify.commons.views.MyMaterialSwitch
                             android:id="@+id/settings_vibrate"
-                            style="@style/SettingsSwitchStyle"
+                            style="@style/MoSettingsSwitch"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="@string/vibrate" />
@@ -250,13 +255,13 @@
                     </RelativeLayout>
                     <RelativeLayout
                         android:id="@+id/settings_loop_reminders_holder"
-                        style="@style/SettingsHolderSwitchStyle"
+                        style="@style/MoSettingsSwitchRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
 
                         <org.fossify.commons.views.MyMaterialSwitch
                             android:id="@+id/settings_loop_reminders"
-                            style="@style/SettingsSwitchStyle"
+                            style="@style/MoSettingsSwitch"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="@string/loop_reminders" />
@@ -264,13 +269,13 @@
                     </RelativeLayout>
                     <RelativeLayout
                         android:id="@+id/settings_use_same_snooze_holder"
-                        style="@style/SettingsHolderSwitchStyle"
+                        style="@style/MoSettingsSwitchRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
 
                         <org.fossify.commons.views.MyMaterialSwitch
                             android:id="@+id/settings_use_same_snooze"
-                            style="@style/SettingsSwitchStyle"
+                            style="@style/MoSettingsSwitch"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="@string/use_same_snooze" />
@@ -278,20 +283,20 @@
                     </RelativeLayout>
                     <RelativeLayout
                         android:id="@+id/settings_snooze_time_holder"
-                        style="@style/SettingsHolderTextViewStyle"
+                        style="@style/MoSettingsValueRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
 
                         <org.fossify.commons.views.MyTextView
                             android:id="@+id/settings_snooze_time_label"
-                            style="@style/SettingsTextLabelStyle"
+                            style="@style/MoSettingsLabel"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/snooze_time" />
 
-                        <org.fossify.commons.views.MyTextView
+                        <TextView
                             android:id="@+id/settings_snooze_time"
-                            style="@style/SettingsTextValueStyle"
+                            style="@style/MoSettingsSecondary"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_below="@+id/settings_snooze_time_label"
@@ -304,13 +309,13 @@
                 <LinearLayout style="@style/MoSettingsGroup">
                     <RelativeLayout
                         android:id="@+id/settings_use_last_event_reminders_holder"
-                        style="@style/SettingsHolderSwitchStyle"
+                        style="@style/MoSettingsSwitchRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
 
                         <org.fossify.commons.views.MyMaterialSwitch
                             android:id="@+id/settings_use_last_event_reminders"
-                            style="@style/SettingsSwitchStyle"
+                            style="@style/MoSettingsSwitch"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="@string/use_last_event_reminders" />
@@ -318,20 +323,20 @@
                     </RelativeLayout>
                     <RelativeLayout
                         android:id="@+id/settings_default_reminder_1_holder"
-                        style="@style/SettingsHolderTextViewStyle"
+                        style="@style/MoSettingsValueRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
 
                         <org.fossify.commons.views.MyTextView
                             android:id="@+id/settings_default_reminder_1_label"
-                            style="@style/SettingsTextLabelStyle"
+                            style="@style/MoSettingsLabel"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/default_reminder_1" />
 
-                        <org.fossify.commons.views.MyTextView
+                        <TextView
                             android:id="@+id/settings_default_reminder_1"
-                            style="@style/SettingsTextValueStyle"
+                            style="@style/MoSettingsSecondary"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_below="@+id/settings_default_reminder_1_label"
@@ -340,20 +345,20 @@
                     </RelativeLayout>
                     <RelativeLayout
                         android:id="@+id/settings_default_reminder_2_holder"
-                        style="@style/SettingsHolderTextViewStyle"
+                        style="@style/MoSettingsValueRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
 
                         <org.fossify.commons.views.MyTextView
                             android:id="@+id/settings_default_reminder_2_label"
-                            style="@style/SettingsTextLabelStyle"
+                            style="@style/MoSettingsLabel"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/default_reminder_2" />
 
-                        <org.fossify.commons.views.MyTextView
+                        <TextView
                             android:id="@+id/settings_default_reminder_2"
-                            style="@style/SettingsTextValueStyle"
+                            style="@style/MoSettingsSecondary"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_below="@+id/settings_default_reminder_2_label"
@@ -362,20 +367,20 @@
                     </RelativeLayout>
                     <RelativeLayout
                         android:id="@+id/settings_default_reminder_3_holder"
-                        style="@style/SettingsHolderTextViewStyle"
+                        style="@style/MoSettingsValueRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
 
                         <org.fossify.commons.views.MyTextView
                             android:id="@+id/settings_default_reminder_3_label"
-                            style="@style/SettingsTextLabelStyle"
+                            style="@style/MoSettingsLabel"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/default_reminder_3" />
 
-                        <org.fossify.commons.views.MyTextView
+                        <TextView
                             android:id="@+id/settings_default_reminder_3"
-                            style="@style/SettingsTextValueStyle"
+                            style="@style/MoSettingsSecondary"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_below="@+id/settings_default_reminder_3_label"
@@ -391,18 +396,18 @@
                         android:orientation="horizontal" android:gravity="center_vertical"
                         android:paddingHorizontal="16dp" android:paddingVertical="10dp" android:focusable="true">
                         <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-                            android:textSize="16sp" android:textColor="@color/mo_main" android:text="管理节假日" />
+                            style="@style/MoSettingsLabel" android:text="管理节假日" />
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:importantForAccessibility="no" android:textSize="18sp" android:textColor="@color/mo_hint" android:text="›" />
+                            style="@style/MoSettingsChevron" android:text="›" />
                     </LinearLayout>
                     <LinearLayout android:id="@+id/mo_holiday_refresh" android:layout_width="match_parent"
                         android:layout_height="wrap_content" android:orientation="vertical"
                         android:paddingHorizontal="16dp" android:paddingVertical="10dp">
                         <TextView android:id="@+id/mo_holiday_action" android:layout_width="match_parent"
-                            android:layout_height="wrap_content" android:textSize="16sp" android:textColor="@color/mo_red"
+                            android:layout_height="wrap_content" style="@style/MoSettingsLabel" android:textColor="@color/mo_red"
                             android:text="更新中国节假日与调休　↻" />
                         <TextView android:id="@+id/mo_holiday_status" android:layout_width="match_parent" android:layout_height="wrap_content"
-                            android:textSize="13sp" android:textColor="@color/mo_hint" android:paddingTop="3dp" />
+                            style="@style/MoSettingsSecondary" android:paddingTop="3dp" />
                     </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
@@ -413,13 +418,13 @@
                 <LinearLayout style="@style/MoSettingsGroup">
                     <RelativeLayout
                         android:id="@+id/settings_manage_calendars_holder"
-                        style="@style/SettingsHolderTextViewOneLinerStyle"
+                        style="@style/MoSettingsSingleRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
 
                         <org.fossify.commons.views.MyTextView
                             android:id="@+id/settings_manage_event_types_label"
-                            style="@style/SettingsTextLabelStyle"
+                            style="@style/MoSettingsLabel"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/manage_event_types" />
@@ -427,13 +432,13 @@
                     </RelativeLayout>
                     <RelativeLayout
                         android:id="@+id/settings_manage_quick_filter_calendars_holder"
-                        style="@style/SettingsHolderTextViewOneLinerStyle"
+                        style="@style/MoSettingsSingleRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
 
                         <org.fossify.commons.views.MyTextView
                             android:id="@+id/settings_manage_quick_filter_event_types"
-                            style="@style/SettingsTextLabelStyle"
+                            style="@style/MoSettingsLabel"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/manage_quick_filter_event_types" />
@@ -449,9 +454,9 @@
                         <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
                             android:orientation="vertical" android:paddingEnd="10dp">
                             <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                                android:textSize="16sp" android:textColor="@color/mo_main" android:text="显示农历" />
+                                style="@style/MoSettingsLabel" android:text="显示农历" />
                             <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                                android:textSize="13sp" android:textColor="@color/mo_hint" android:text="仅在应用内显示，不影响休班标记" />
+                                android:id="@+id/mo_lunar_note" style="@style/MoSettingsSecondary" android:text="仅在应用内显示，不影响休班标记" />
                         </LinearLayout>
                         <androidx.appcompat.widget.SwitchCompat android:id="@+id/mo_lunar_switch" android:layout_width="wrap_content"
                             android:layout_height="wrap_content" android:clickable="false" android:focusable="false"
@@ -459,20 +464,20 @@
                     </LinearLayout>
                     <RelativeLayout
                         android:id="@+id/settings_start_week_on_holder"
-                        style="@style/SettingsHolderTextViewStyle"
+                        style="@style/MoSettingsValueRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
 
                         <org.fossify.commons.views.MyTextView
                             android:id="@+id/settings_start_week_on_label"
-                            style="@style/SettingsTextLabelStyle"
+                            style="@style/MoSettingsLabel"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/start_week_on" />
 
-                        <org.fossify.commons.views.MyTextView
+                        <TextView
                             android:id="@+id/settings_start_week_on"
-                            style="@style/SettingsTextValueStyle"
+                            style="@style/MoSettingsSecondary"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_below="@+id/settings_start_week_on_label"
@@ -481,13 +486,13 @@
                     </RelativeLayout>
                     <RelativeLayout
                         android:id="@+id/settings_hour_format_holder"
-                        style="@style/SettingsHolderSwitchStyle"
+                        style="@style/MoSettingsSwitchRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
 
                         <org.fossify.commons.views.MyMaterialSwitch
                             android:id="@+id/settings_hour_format"
-                            style="@style/SettingsSwitchStyle"
+                            style="@style/MoSettingsSwitch"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="@string/use_24_hour_time_format" />
@@ -495,13 +500,13 @@
                     </RelativeLayout>
                     <RelativeLayout
                         android:id="@+id/settings_highlight_weekends_holder"
-                        style="@style/SettingsHolderSwitchStyle"
+                        style="@style/MoSettingsSwitchRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
 
                         <org.fossify.commons.views.MyMaterialSwitch
                             android:id="@+id/settings_highlight_weekends"
-                            style="@style/SettingsSwitchStyle"
+                            style="@style/MoSettingsSwitch"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="@string/highlight_weekends" />
@@ -509,17 +514,17 @@
                     </RelativeLayout>
                     <RelativeLayout
                         android:id="@+id/settings_highlight_weekends_color_holder"
-                        style="@style/SettingsHolderTextViewStyle"
+                        style="@style/MoSettingsValueRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
 
                         <org.fossify.commons.views.MyTextView
                             android:id="@+id/settings_highlight_weekends_color_text_label"
-                            style="@style/SettingsTextLabelStyle"
+                            style="@style/MoSettingsLabel"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_alignTop="@+id/settings_highlight_weekends_color"
-                            android:layout_alignBottom="@+id/settings_highlight_weekends_color"
+                            android:layout_centerVertical="true"
+                            android:layout_marginEnd="8dp"
                             android:layout_toStartOf="@+id/settings_highlight_weekends_color"
                             android:gravity="center_vertical|start"
                             android:text="@string/highlight_weekends_color" />
@@ -528,6 +533,7 @@
                             android:id="@+id/settings_highlight_weekends_color"
                             android:layout_width="@dimen/color_sample_size"
                             android:layout_height="@dimen/color_sample_size"
+                            android:layout_centerVertical="true"
                             android:layout_alignParentEnd="true"
                             android:clickable="false" />
 
@@ -538,13 +544,13 @@
                 <LinearLayout style="@style/MoSettingsGroup">
                     <RelativeLayout
                         android:id="@+id/settings_week_numbers_holder"
-                        style="@style/SettingsHolderSwitchStyle"
+                        style="@style/MoSettingsSwitchRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
 
                         <org.fossify.commons.views.MyMaterialSwitch
                             android:id="@+id/settings_week_numbers"
-                            style="@style/SettingsSwitchStyle"
+                            style="@style/MoSettingsSwitch"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="@string/week_numbers" />
@@ -552,13 +558,13 @@
                     </RelativeLayout>
                     <RelativeLayout
                         android:id="@+id/settings_show_grid_holder"
-                        style="@style/SettingsHolderSwitchStyle"
+                        style="@style/MoSettingsSwitchRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
 
                         <org.fossify.commons.views.MyMaterialSwitch
                             android:id="@+id/settings_show_grid"
-                            style="@style/SettingsSwitchStyle"
+                            style="@style/MoSettingsSwitch"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="@string/show_a_grid" />
@@ -570,20 +576,20 @@
                 <LinearLayout style="@style/MoSettingsGroup">
                     <RelativeLayout
                         android:id="@+id/settings_start_weekly_at_holder"
-                        style="@style/SettingsHolderTextViewStyle"
+                        style="@style/MoSettingsValueRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
 
                         <org.fossify.commons.views.MyTextView
                             android:id="@+id/settings_start_weekly_at_label"
-                            style="@style/SettingsTextLabelStyle"
+                            style="@style/MoSettingsLabel"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/start_day_at" />
 
-                        <org.fossify.commons.views.MyTextView
+                        <TextView
                             android:id="@+id/settings_start_weekly_at"
-                            style="@style/SettingsTextValueStyle"
+                            style="@style/MoSettingsSecondary"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_below="@+id/settings_start_weekly_at_label"
@@ -592,13 +598,13 @@
                     </RelativeLayout>
                     <RelativeLayout
                         android:id="@+id/settings_midnight_span_events_holder"
-                        style="@style/SettingsHolderSwitchStyle"
+                        style="@style/MoSettingsSwitchRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
 
                         <org.fossify.commons.views.MyMaterialSwitch
                             android:id="@+id/settings_midnight_span_event"
-                            style="@style/SettingsSwitchStyle"
+                            style="@style/MoSettingsSwitch"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="@string/midnight_spanning" />
@@ -606,13 +612,13 @@
                     </RelativeLayout>
                     <RelativeLayout
                         android:id="@+id/settings_allow_customize_day_count_holder"
-                        style="@style/SettingsHolderSwitchStyle"
+                        style="@style/MoSettingsSwitchRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
 
                         <org.fossify.commons.views.MyMaterialSwitch
                             android:id="@+id/settings_allow_customize_day_count"
-                            style="@style/SettingsSwitchStyle"
+                            style="@style/MoSettingsSwitch"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="@string/allow_customizing_day_count" />
@@ -620,13 +626,13 @@
                     </RelativeLayout>
                     <RelativeLayout
                         android:id="@+id/settings_start_week_with_current_day_holder"
-                        style="@style/SettingsHolderSwitchStyle"
+                        style="@style/MoSettingsSwitchRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
 
                         <org.fossify.commons.views.MyMaterialSwitch
                             android:id="@+id/settings_start_week_with_current_day"
-                            style="@style/SettingsSwitchStyle"
+                            style="@style/MoSettingsSwitch"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="@string/start_week_with_current_day" />
@@ -641,20 +647,20 @@
                 <LinearLayout style="@style/MoSettingsGroup">
                     <RelativeLayout
                         android:id="@+id/settings_default_calendar_holder"
-                        style="@style/SettingsHolderTextViewStyle"
+                        style="@style/MoSettingsValueRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
 
                         <org.fossify.commons.views.MyTextView
                             android:id="@+id/settings_default_event_type_label"
-                            style="@style/SettingsTextLabelStyle"
+                            style="@style/MoSettingsLabel"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/default_event_type" />
 
-                        <org.fossify.commons.views.MyTextView
+                        <TextView
                             android:id="@+id/settings_default_calendar"
-                            style="@style/SettingsTextValueStyle"
+                            style="@style/MoSettingsSecondary"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_below="@+id/settings_default_event_type_label"
@@ -663,20 +669,20 @@
                     </RelativeLayout>
                     <RelativeLayout
                         android:id="@+id/settings_default_start_time_holder"
-                        style="@style/SettingsHolderTextViewStyle"
+                        style="@style/MoSettingsValueRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
 
                         <org.fossify.commons.views.MyTextView
                             android:id="@+id/settings_default_start_time_label"
-                            style="@style/SettingsTextLabelStyle"
+                            style="@style/MoSettingsLabel"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/default_start_time" />
 
-                        <org.fossify.commons.views.MyTextView
+                        <TextView
                             android:id="@+id/settings_default_start_time"
-                            style="@style/SettingsTextValueStyle"
+                            style="@style/MoSettingsSecondary"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_below="@+id/settings_default_start_time_label"
@@ -685,20 +691,20 @@
                     </RelativeLayout>
                     <RelativeLayout
                         android:id="@+id/settings_default_duration_holder"
-                        style="@style/SettingsHolderTextViewStyle"
+                        style="@style/MoSettingsValueRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
 
                         <org.fossify.commons.views.MyTextView
                             android:id="@+id/settings_default_duration_label"
-                            style="@style/SettingsTextLabelStyle"
+                            style="@style/MoSettingsLabel"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/default_duration" />
 
-                        <org.fossify.commons.views.MyTextView
+                        <TextView
                             android:id="@+id/settings_default_duration"
-                            style="@style/SettingsTextValueStyle"
+                            style="@style/MoSettingsSecondary"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_below="@+id/settings_default_duration_label"
@@ -707,13 +713,13 @@
                     </RelativeLayout>
                     <RelativeLayout
                         android:id="@+id/settings_allow_changing_time_zones_holder"
-                        style="@style/SettingsHolderSwitchStyle"
+                        style="@style/MoSettingsSwitchRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
 
                         <org.fossify.commons.views.MyMaterialSwitch
                             android:id="@+id/settings_allow_changing_time_zones"
-                            style="@style/SettingsSwitchStyle"
+                            style="@style/MoSettingsSwitch"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="@string/allow_changing_time_zones" />
@@ -725,20 +731,20 @@
                 <LinearLayout style="@style/MoSettingsGroup">
                     <RelativeLayout
                         android:id="@+id/settings_display_past_events_holder"
-                        style="@style/SettingsHolderTextViewStyle"
+                        style="@style/MoSettingsValueRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
 
                         <org.fossify.commons.views.MyTextView
                             android:id="@+id/settings_display_past_events_label"
-                            style="@style/SettingsTextLabelStyle"
+                            style="@style/MoSettingsLabel"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/display_past_events" />
 
-                        <org.fossify.commons.views.MyTextView
+                        <TextView
                             android:id="@+id/settings_display_past_events"
-                            style="@style/SettingsTextValueStyle"
+                            style="@style/MoSettingsSecondary"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_below="@+id/settings_display_past_events_label"
@@ -747,13 +753,13 @@
                     </RelativeLayout>
                     <RelativeLayout
                         android:id="@+id/settings_display_description_holder"
-                        style="@style/SettingsHolderSwitchStyle"
+                        style="@style/MoSettingsSwitchRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
 
                         <org.fossify.commons.views.MyMaterialSwitch
                             android:id="@+id/settings_display_description"
-                            style="@style/SettingsSwitchStyle"
+                            style="@style/MoSettingsSwitch"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="@string/display_description_or_location" />
@@ -761,13 +767,13 @@
                     </RelativeLayout>
                     <RelativeLayout
                         android:id="@+id/settings_replace_description_holder"
-                        style="@style/SettingsHolderSwitchStyle"
+                        style="@style/MoSettingsSwitchRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
 
                         <org.fossify.commons.views.MyMaterialSwitch
                             android:id="@+id/settings_replace_description"
-                            style="@style/SettingsSwitchStyle"
+                            style="@style/MoSettingsSwitch"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="@string/replace_description_with_location" />
@@ -775,13 +781,13 @@
                     </RelativeLayout>
                     <RelativeLayout
                         android:id="@+id/settings_dim_past_events_holder"
-                        style="@style/SettingsHolderSwitchStyle"
+                        style="@style/MoSettingsSwitchRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
 
                         <org.fossify.commons.views.MyMaterialSwitch
                             android:id="@+id/settings_dim_past_events"
-                            style="@style/SettingsSwitchStyle"
+                            style="@style/MoSettingsSwitch"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="@string/dim_past_events" />
@@ -793,13 +799,13 @@
                 <LinearLayout style="@style/MoSettingsGroup">
                     <RelativeLayout
                         android:id="@+id/settings_allow_creating_tasks_holder"
-                        style="@style/SettingsHolderSwitchStyle"
+                        style="@style/MoSettingsSwitchRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
 
                         <org.fossify.commons.views.MyMaterialSwitch
                             android:id="@+id/settings_allow_creating_tasks"
-                            style="@style/SettingsSwitchStyle"
+                            style="@style/MoSettingsSwitch"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="@string/allow_creating_tasks" />
@@ -807,13 +813,13 @@
                     </RelativeLayout>
                     <RelativeLayout
                         android:id="@+id/settings_dim_completed_tasks_holder"
-                        style="@style/SettingsHolderSwitchStyle"
+                        style="@style/MoSettingsSwitchRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
 
                         <org.fossify.commons.views.MyMaterialSwitch
                             android:id="@+id/settings_dim_completed_tasks"
-                            style="@style/SettingsSwitchStyle"
+                            style="@style/MoSettingsSwitch"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="@string/dim_completed_tasks" />
@@ -829,12 +835,12 @@
                     <LinearLayout android:id="@+id/mo_pin_row" android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:paddingHorizontal="16dp" android:paddingVertical="10dp" android:gravity="center_vertical" android:orientation="vertical">
                         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="添加月历与日程到桌面"
-                            android:textSize="16sp" android:textColor="@color/mo_main" />
+                            style="@style/MoSettingsLabel" />
                     </LinearLayout>
                     <LinearLayout android:id="@+id/mo_clear_widget_row" android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:orientation="horizontal" android:paddingHorizontal="16dp" android:paddingVertical="9dp" android:gravity="center_vertical">
                         <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-                            android:text="月历与日程组件透明背景" android:textSize="16sp" android:textColor="@color/mo_main"/>
+                            android:text="月历与日程组件透明背景" style="@style/MoSettingsLabel"/>
                         <androidx.appcompat.widget.SwitchCompat android:id="@+id/mo_clear_widget" android:layout_width="wrap_content"
                             android:layout_height="wrap_content" android:clickable="false" android:focusable="false" />
                     </LinearLayout>
@@ -844,13 +850,13 @@
                 <LinearLayout style="@style/MoSettingsGroup">
                     <androidx.constraintlayout.widget.ConstraintLayout
                         android:id="@+id/settings_widget_color_customization_holder"
-                        style="@style/SettingsHolderTextViewOneLinerStyle"
+                        style="@style/MoSettingsSingleRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
 
                         <org.fossify.commons.views.MyTextView
                             android:id="@+id/settings_widget_color_customization_label"
-                            style="@style/SettingsTextLabelStyle"
+                            style="@style/MoSettingsLabel"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/customize_widget_colors"
@@ -860,20 +866,20 @@
                     </androidx.constraintlayout.widget.ConstraintLayout>
                     <RelativeLayout
                         android:id="@+id/settings_font_size_holder"
-                        style="@style/SettingsHolderTextViewStyle"
+                        style="@style/MoSettingsValueRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
 
                         <org.fossify.commons.views.MyTextView
                             android:id="@+id/settings_font_size_label"
-                            style="@style/SettingsTextLabelStyle"
+                            style="@style/MoSettingsLabel"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/font_size" />
 
-                        <org.fossify.commons.views.MyTextView
+                        <TextView
                             android:id="@+id/settings_font_size"
-                            style="@style/SettingsTextValueStyle"
+                            style="@style/MoSettingsSecondary"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_below="@+id/settings_font_size_label"
@@ -882,20 +888,20 @@
                     </RelativeLayout>
                     <RelativeLayout
                         android:id="@+id/settings_list_widget_view_to_open_holder"
-                        style="@style/SettingsHolderTextViewStyle"
+                        style="@style/MoSettingsValueRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
 
                         <org.fossify.commons.views.MyTextView
                             android:id="@+id/settings_list_widget_view_to_open_label"
-                            style="@style/SettingsTextLabelStyle"
+                            style="@style/MoSettingsLabel"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/view_to_open_from_widget" />
 
-                        <org.fossify.commons.views.MyTextView
+                        <TextView
                             android:id="@+id/settings_list_widget_view_to_open"
-                            style="@style/SettingsTextValueStyle"
+                            style="@style/MoSettingsSecondary"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_below="@+id/settings_list_widget_view_to_open_label"
@@ -914,9 +920,9 @@
                         <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
                             android:orientation="vertical" android:paddingEnd="10dp">
                             <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="小布写入默认日历"
-                                android:textSize="16sp" android:textColor="@color/mo_main" />
+                                style="@style/MoSettingsLabel" />
                             <TextView android:id="@+id/mo_voice_status" android:layout_width="match_parent" android:layout_height="wrap_content"
-                                android:textSize="14sp" android:textColor="@color/mo_hint" />
+                                style="@style/MoSettingsSecondary" />
                         </LinearLayout>
                         <androidx.appcompat.widget.SwitchCompat android:id="@+id/mo_voice_switch" android:layout_width="wrap_content"
                             android:layout_height="wrap_content" android:clickable="false" android:focusable="false"
@@ -931,19 +937,19 @@
                     <LinearLayout android:id="@+id/mo_phone_row" android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:orientation="vertical" android:paddingHorizontal="16dp" android:paddingVertical="10dp">
                         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="显示系统日历（可选）　›"
-                            android:textSize="16sp" android:textColor="@color/mo_main" />
+                            style="@style/MoSettingsLabel" />
                         <TextView android:id="@+id/mo_phone_status" android:layout_width="match_parent" android:layout_height="wrap_content"
-                            android:textSize="14sp" android:textColor="@color/mo_hint" />
+                            style="@style/MoSettingsSecondary" />
                     </LinearLayout>
                     <RelativeLayout
                         android:id="@+id/settings_caldav_pull_to_refresh_holder"
-                        style="@style/SettingsHolderSwitchStyle"
+                        style="@style/MoSettingsSwitchRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
 
                         <org.fossify.commons.views.MyMaterialSwitch
                             android:id="@+id/settings_caldav_pull_to_refresh"
-                            style="@style/SettingsSwitchStyle"
+                            style="@style/MoSettingsSwitch"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="下拉刷新系统日历" />
@@ -958,13 +964,13 @@
                 <LinearLayout android:id="@+id/auto_backup_group" style="@style/MoSettingsGroup">
                     <RelativeLayout
                         android:id="@+id/settings_enable_automatic_backups_holder"
-                        style="@style/SettingsHolderSwitchStyle"
+                        style="@style/MoSettingsSwitchRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
 
                         <org.fossify.commons.views.MyMaterialSwitch
                             android:id="@+id/settings_enable_automatic_backups"
-                            style="@style/SettingsSwitchStyle"
+                            style="@style/MoSettingsSwitch"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="@string/enable_automatic_backups" />
@@ -972,13 +978,13 @@
                     </RelativeLayout>
                     <RelativeLayout
                         android:id="@+id/settings_manage_automatic_backups_holder"
-                        style="@style/SettingsHolderTextViewOneLinerStyle"
+                        style="@style/MoSettingsSingleRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
 
                         <org.fossify.commons.views.MyTextView
                             android:id="@+id/settings_manage_automatic_backups"
-                            style="@style/SettingsTextLabelStyle"
+                            style="@style/MoSettingsLabel"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/manage_automatic_backups" />
@@ -990,13 +996,13 @@
                 <LinearLayout style="@style/MoSettingsGroup">
                     <RelativeLayout
                         android:id="@+id/events_import_holder"
-                        style="@style/SettingsHolderTextViewOneLinerStyle"
+                        style="@style/MoSettingsSingleRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
 
                         <org.fossify.commons.views.MyTextView
                             android:id="@+id/events_import"
-                            style="@style/SettingsTextLabelStyle"
+                            style="@style/MoSettingsLabel"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/import_events_from_ics" />
@@ -1004,13 +1010,13 @@
                     </RelativeLayout>
                     <RelativeLayout
                         android:id="@+id/events_export_holder"
-                        style="@style/SettingsHolderTextViewOneLinerStyle"
+                        style="@style/MoSettingsSingleRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
 
                         <org.fossify.commons.views.MyTextView
                             android:id="@+id/events_export"
-                            style="@style/SettingsTextLabelStyle"
+                            style="@style/MoSettingsLabel"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/export_events_to_ics" />
@@ -1018,13 +1024,13 @@
                     </RelativeLayout>
                     <RelativeLayout
                         android:id="@+id/settings_import_holder"
-                        style="@style/SettingsHolderTextViewOneLinerStyle"
+                        style="@style/MoSettingsSingleRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
 
                         <org.fossify.commons.views.MyTextView
                             android:id="@+id/settings_import"
-                            style="@style/SettingsTextLabelStyle"
+                            style="@style/MoSettingsLabel"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/import_settings" />
@@ -1032,13 +1038,13 @@
                     </RelativeLayout>
                     <RelativeLayout
                         android:id="@+id/settings_export_holder"
-                        style="@style/SettingsHolderTextViewOneLinerStyle"
+                        style="@style/MoSettingsSingleRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
 
                         <org.fossify.commons.views.MyTextView
                             android:id="@+id/settings_export"
-                            style="@style/SettingsTextLabelStyle"
+                            style="@style/MoSettingsLabel"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/export_settings" />
@@ -1050,13 +1056,13 @@
                 <LinearLayout style="@style/MoSettingsGroup">
                     <RelativeLayout
                         android:id="@+id/settings_delete_all_events_holder"
-                        style="@style/SettingsHolderTextViewOneLinerStyle"
+                        style="@style/MoSettingsSingleRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
 
                         <org.fossify.commons.views.MyTextView
                             android:id="@+id/settings_delete_all_events"
-                            style="@style/SettingsTextLabelStyle"
+                            style="@style/MoSettingsLabel"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/delete_all_events_and_tasks" />
